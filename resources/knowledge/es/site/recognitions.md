@@ -5,7 +5,7 @@ summary: Cómo reconocer lo bueno de quienes han jugado contigo, quién ve cada 
 category: community
 audience: site
 order: 46
-keywords: [reconocimientos, reconocer, reconocimiento, agradecer, gracias, gran narración, buen compañero, ayuda a quien empieza, gran ambiente, compañeros, mesa, partida, campaña, quién me ha reconocido, quitar reconocimiento, privacidad]
+keywords: [reconocimientos, reconocer, dirección, jugadores, para quién, reconocimiento, agradecer, gracias, gran narración, buen compañero, ayuda a quien empieza, gran ambiente, compañeros, mesa, partida, campaña, quién me ha reconocido, quitar reconocimiento, privacidad]
 related: [achievements.site.achievements, achievements.site.notices, achievements.site.privacy, core.site.public-profile]
 ---
 Después de una partida o una campaña puedes reconocer lo bueno de quienes jugaron contigo: «Gran narración», «Buen compañero», «Ayuda a quien empieza», «Gran ambiente»… Siempre es en positivo: no hay forma de dar nada malo.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Domain\Recognitions;
 
+use App\Domain\Activity\ActivityRole;
+
 /**
  * Who a recognition type is for (#45), by the receiver's role in that session or campaign: what
  * is thanked to whoever ran it is not always what is thanked to whoever played. Somebody who
@@ -21,8 +23,8 @@ enum RecognitionAudience: string
     public function admitsAny(array $roles): bool
     {
         return match ($this) {
-            self::Directors => in_array('director', $roles, true),
-            self::Players => in_array('player', $roles, true),
+            self::Directors => in_array(ActivityRole::Director->value, $roles, true),
+            self::Players => in_array(ActivityRole::Player->value, $roles, true),
             self::Both => array_any($roles, RecognitionWindow::recognisesRole(...)),
         };
     }

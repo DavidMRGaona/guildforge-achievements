@@ -310,6 +310,50 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($marta), 'good_companion'));
     }
 
+    public function test_in_a_campaign_the_direction_and_the_players_get_only_their_own_types(): void
+    {
+        CampaignActivitySource::reset();
+        $this->registerSource(CampaignActivitySource::class);
+        $marta = $this->person('Marta');
+        $when = new DateTimeImmutable('2026-12-08 18:00:00', new DateTimeZone('UTC'));
+        CampaignActivitySource::put('campana-1', [
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Director, $when),
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Player, $when),
+            new ActivityFactDTO((string) $marta->id, ActivityRole::Player, $when),
+        ]);
+        $this->app->make(ActivityLedgerInterface::class)->refreshSubject(CampaignActivitySource::TYPE, 'campana-1');
+        $give = fn (UserModel $receiver, string $type): GiveRecognitionOutcome => $this->recognitions()->give($this->ana, CampaignActivitySource::TYPE, 'campana-1', $this->handleOf($receiver), $this->typeId($type));
+
+        $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
+        $this->assertEqualsCanonicalizing($this->typeIds('great_storytelling', 'great_atmosphere', 'helps_newcomers'), $people[0]->typeIds);
+        $this->assertEqualsCanonicalizing($this->typeIds('good_companion', 'great_atmosphere', 'helps_newcomers'), $people[1]->typeIds);
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $give($marta, 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $give($this->bob, 'good_companion'));
+        $this->assertSame(0, $this->recognitionCount());
+
+        $this->assertSame(GiveRecognitionOutcome::Given, $give($this->bob, 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Given, $give($marta, 'good_companion'));
+    }
+
+    public function test_the_receivers_role_is_read_from_the_source_when_giving(): void
+    {
+        $when = new DateTimeImmutable('2026-12-08 18:00:00', new DateTimeZone('UTC'));
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+        // Bob now only plays, and the ledger has not heard yet
+        InMemoryActivitySource::put('mesa-1', [
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Player, $when),
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Player, $when),
+        ]);
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'great_storytelling'));
+        $this->assertSame(0, $this->recognitionCount());
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'good_companion'));
+    }
+
     public function test_somebody_with_no_type_for_their_role_is_not_offered(): void
     {
         $marta = $this->person('Marta');

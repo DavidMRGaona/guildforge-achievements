@@ -17,7 +17,7 @@ final readonly class RecognitionType
         public string $icon,
         public string $colour,
         public bool $active,
-        public ?RecognitionAudience $audience = RecognitionAudience::Both,
+        public ?RecognitionAudience $audience,
     ) {}
 
     /**
