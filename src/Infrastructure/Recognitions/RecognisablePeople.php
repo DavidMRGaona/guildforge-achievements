@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Infrastructure\Recognitions;
 
+use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Seo\CloudinaryImageUrlBuilder;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -19,6 +20,9 @@ use Modules\Achievements\Infrastructure\Leaderboard\LeaderboardProfiles;
 final readonly class RecognisablePeople
 {
     private const int AVATAR_SIZE = 64;
+
+    /** Accounts whose names are read in one query: as many as the core's contract takes at once */
+    private const int ACCOUNTS_PER_QUERY = VisibleProfilesInterface::MAX_IDS;
 
     public function __construct(
         private LeaderboardProfiles $profiles,
@@ -77,7 +81,7 @@ final readonly class RecognisablePeople
         $visible = $this->profiles->visibleTo($userIds, $viewer);
         $named = [];
 
-        foreach (array_chunk($userIds, 500) as $chunk) {
+        foreach (array_chunk($userIds, self::ACCOUNTS_PER_QUERY) as $chunk) {
             // Soft-deleted (deactivated) accounts are left out by the query itself
             foreach (UserModel::query()->whereKey($chunk)->whereNull('anonymized_at')->get(['id', 'display_name']) as $account) {
                 $name = trim((string) $account->display_name);

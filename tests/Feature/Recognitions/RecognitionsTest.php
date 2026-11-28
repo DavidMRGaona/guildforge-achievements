@@ -12,6 +12,7 @@ use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
@@ -494,6 +495,34 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame([], $this->recognitions()->given($this->bob));
         $this->assertSame([], $this->recognitions()->given($marta));
         $this->assertSame([], $this->recognitions()->received($marta));
+    }
+
+    public function test_the_other_side_of_ones_own_recognitions_is_named_unless_deactivated_or_anonymized(): void
+    {
+        $hidden = $this->person('Carla');
+        $deactivated = $this->person('Dani');
+        $anonymized = $this->person('Eva');
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob, $hidden, $deactivated, $anonymized);
+        foreach ([$this->bob, $hidden, $deactivated, $anonymized] as $receiver) {
+            $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($receiver)));
+        }
+
+        UserProfileModel::query()->where('user_id', $hidden->id)->update(['visibility' => 'hidden']);
+        $deactivated->delete();
+        // Without the event, so the recognition is still there to be named
+        $anonymized->forceFill(['anonymized_at' => now()])->save();
+
+        $named = array_map(
+            static fn ($one): array => [$one->personName, $one->personUrl],
+            $this->recognitions()->given($this->ana),
+        );
+
+        $this->assertEqualsCanonicalizing([
+            ['Bob', '/miembros/'.$this->handleOf($this->bob)],
+            ['Carla', null],
+            [null, null],
+            [null, null],
+        ], $named);
     }
 
     public function test_others_see_the_totals_only_from_the_first_of_the_month_and_the_owner_at_once(): void
