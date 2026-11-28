@@ -12,7 +12,7 @@ use Modules\Achievements\Domain\ValueObjects\FactsReplacement;
 
 /**
  * The real ledger, remembering each subject lock taken and how many recognitions there were when it
- * was taken and when it was let go.
+ * was taken and when it was let go, and every read of several people's facts.
  */
 final class RecordingSubjectLocks implements AchievementFactRepositoryInterface
 {
@@ -24,6 +24,9 @@ final class RecordingSubjectLocks implements AchievementFactRepositoryInterface
 
     /** @var list<int> */
     public array $rowsWhenReleased = [];
+
+    /** @var list<array{list<string>, list<string>}> people and kinds of each forUsers() */
+    public array $factReads = [];
 
     public function __construct(
         private readonly AchievementFactRepositoryInterface $inner,
@@ -73,6 +76,8 @@ final class RecordingSubjectLocks implements AchievementFactRepositoryInterface
 
     public function forUsers(array $userIds, array $kinds = []): array
     {
+        $this->factReads[] = [$userIds, $kinds];
+
         return $this->inner->forUsers($userIds, $kinds);
     }
 
