@@ -8,9 +8,11 @@ use App\Application\Activity\DTOs\ActivityFactDTO;
 use App\Application\Activity\Services\ActivityReaderInterface;
 use App\Application\Profiles\DTOs\ResolvedProfileDTO;
 use App\Application\Profiles\DTOs\ResolvedProfileSectionDTO;
+use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
@@ -32,6 +34,7 @@ use Modules\Achievements\Tests\Support\FailingFactsReader;
 use Modules\Achievements\Tests\Support\ScriptedActivitySource;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Profiles\FakeVisibleProfiles;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -115,6 +118,43 @@ final class RecognitionsTest extends ModuleTestCase
 
         $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->person('Marta'))));
         $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_who_is_offered_and_how_comes_from_the_cores_visible_profiles(): void
+    {
+        $marta = $this->person('Marta');
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob, $marta);
+        $profiles = new FakeVisibleProfiles([FakeVisibleProfiles::profile((string) $marta->id, 'marta-del-core', 'Marta del core')]);
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
+
+        $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
+
+        $this->assertSame(['Marta del core'], array_map(static fn (RecognisablePersonDTO $person): string => $person->publicName, $people));
+        $this->assertSame('/miembros/marta-del-core', $people[0]->profileUrl);
+        $this->assertSame($this->ana->id, $profiles->calls[0]['viewer']?->getAuthIdentifier());
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', 'marta-del-core'));
+        $this->assertSame(array_fill(0, count($profiles->methods), 'amongOrFail'), $profiles->methods);
+    }
+
+    public function test_profiles_that_cannot_be_read_offer_nobody_and_name_without_links(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+        $this->played('mesa-2', '2026-12-09 18:00:00', $this->ana, $this->bob);
+        $profiles = new FakeVisibleProfiles()->failing();
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
+
+        // Nobody can be told apart from somebody hidden: nobody is offered and nothing is given
+        $this->assertSame([], $this->recognitions()->openSubjects($this->ana));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-2', $this->handleOf($this->bob)));
+        $this->assertSame(1, $this->recognitionCount());
+
+        // One's own: the name stays (the account's own), the link goes while it cannot be decided
+        $given = $this->recognitions()->given($this->ana)[0];
+        $this->assertSame(['Bob', null], [$given->personName, $given->personUrl]);
+        $this->assertSame(['Ana', null], [$this->recognitions()->received($this->bob)[0]->personName, $this->recognitions()->received($this->bob)[0]->personUrl]);
+        $this->assertNotContains('among', $profiles->methods);
     }
 
     public function test_a_profile_only_for_association_members_is_not_offered_to_whoever_is_not_one(): void
@@ -476,6 +516,34 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame([], $this->recognitions()->given($this->bob));
         $this->assertSame([], $this->recognitions()->given($marta));
         $this->assertSame([], $this->recognitions()->received($marta));
+    }
+
+    public function test_the_other_side_of_ones_own_recognitions_is_named_unless_deactivated_or_anonymized(): void
+    {
+        $hidden = $this->person('Carla');
+        $deactivated = $this->person('Dani');
+        $anonymized = $this->person('Eva');
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob, $hidden, $deactivated, $anonymized);
+        foreach ([$this->bob, $hidden, $deactivated, $anonymized] as $receiver) {
+            $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($receiver)));
+        }
+
+        UserProfileModel::query()->where('user_id', $hidden->id)->update(['visibility' => 'hidden']);
+        $deactivated->delete();
+        // Without the event, so the recognition is still there to be named
+        $anonymized->forceFill(['anonymized_at' => now()])->save();
+
+        $named = array_map(
+            static fn ($one): array => [$one->personName, $one->personUrl],
+            $this->recognitions()->given($this->ana),
+        );
+
+        $this->assertEqualsCanonicalizing([
+            ['Bob', '/miembros/'.$this->handleOf($this->bob)],
+            ['Carla', null],
+            [null, null],
+            [null, null],
+        ], $named);
     }
 
     public function test_others_see_the_totals_only_from_the_first_of_the_month_and_the_owner_at_once(): void

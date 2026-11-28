@@ -4,58 +4,46 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Infrastructure\Leaderboard;
 
-use App\Application\Profiles\DTOs\PublicProfileDTO;
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
-use App\Infrastructure\Profiles\Services\PublicProfileService;
-use App\Infrastructure\Profiles\StoredProfiles;
+use App\Application\Profiles\DTOs\VisibleProfileDTO;
+use App\Application\Profiles\Services\VisibleProfilesInterface;
+use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
+use App\Domain\Profiles\Exceptions\VisibleProfilesUnavailableException;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The profiles of the leaderboard's candidates as the core's access rule needs them, described by
- * the core itself (PublicProfileService::describe(), what its badges and card use), so the rule
- * decides as it does on the profile page. Accounts without a profile row have no public profile
- * and are left out.
+ * The profiles among some accounts a viewer may see, as the core's profile page decides
+ * (VisibleProfilesOrFailInterface, core#840 and core#871): what the leaderboard and the recognitions
+ * name and link. Hidden, deactivated or anonymized profiles, accounts without a profile row and, for
+ * anybody but the owner, profiles without a public name never come back. A read that fails throws,
+ * never an emptier list, so «nobody» always means nobody and a caller decides what a failure shows.
+ *
+ * The contract is resolved per call, as the core binds it per request or job.
  */
 final readonly class LeaderboardProfiles
 {
-    private const int CHUNK = 500;
-
     public function __construct(
         private Container $container,
     ) {}
 
     /**
      * @param  list<string>  $userIds  account ids in lower case
-     * @return array<string, array{profile: PublicProfileDTO, avatarPublicId: string|null}>
+     * @return array<string, VisibleProfileDTO> by account id in lower case, in the order asked
+     *
+     * @throws VisibleProfilesUnavailableException when any chunk cannot be read: never a part of the list
      */
-    public function describe(array $userIds): array
+    public function visibleTo(array $userIds, ?Authenticatable $viewer): array
     {
-        $described = [];
-        $stored = $this->container->make(StoredProfiles::class);
+        $profiles = $this->container->make(VisibleProfilesOrFailInterface::class);
+        $visible = [];
 
-        foreach (array_chunk($userIds, self::CHUNK) as $chunk) {
-            $rows = $stored->findMany($chunk);
-
-            if ($rows === []) {
-                continue;
-            }
-
-            $owners = UserModel::withTrashed()->whereKey(array_keys($rows))->get()->keyBy(
-                static fn (UserModel $owner): string => strtolower((string) $owner->id),
-            );
-
-            foreach ($rows as $userId => $row) {
-                $owner = $owners->get($userId);
-
-                if ($owner instanceof UserModel) {
-                    $described[$userId] = [
-                        'profile' => PublicProfileService::describe($row, $owner),
-                        'avatarPublicId' => $owner->avatar_public_id,
-                    ];
-                }
+        // The contract takes at most MAX_IDS accounts a call and refuses more: never cut in silence
+        foreach (array_chunk($userIds, VisibleProfilesInterface::MAX_IDS) as $chunk) {
+            foreach ($profiles->amongOrFail($chunk, $viewer) as $profile) {
+                $visible[$profile->userId] = $profile;
             }
         }
 
-        return $described;
+        return $visible;
     }
 }
