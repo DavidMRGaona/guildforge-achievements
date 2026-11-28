@@ -27,9 +27,10 @@ use Throwable;
  * as it is now), so nobody sees the points of two people who played together rise at once, while a
  * revoke or a change of points applies at once:
  *
- * 1. the core says which candidates' profiles the viewer may see (VisibleProfilesInterface:
+ * 1. the core says which candidates' profiles the viewer may see (VisibleProfilesOrFailInterface:
  *    deactivated, anonymized, hidden or stricter profiles go, as on the profile page; the viewer
- *    always sees their own);
+ *    always sees their own). When they cannot be read the whole leaderboard is unavailable, as for
+ *    any other failure, never an empty or partial one nor a «no public name» about the viewer;
  * 2. accounts without a public name go, the viewer's own included: nobody is ever shown by the
  *    account name;
  * 3. each person's choices are read again, so hiding achievements or opting out takes effect at once;

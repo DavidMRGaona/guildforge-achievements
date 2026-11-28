@@ -8,7 +8,7 @@ use App\Application\Activity\DTOs\ActivityFactDTO;
 use App\Application\Activity\Services\ActivityReaderInterface;
 use App\Application\Profiles\DTOs\ResolvedProfileDTO;
 use App\Application\Profiles\DTOs\ResolvedProfileSectionDTO;
-use App\Application\Profiles\Services\VisibleProfilesInterface;
+use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -125,7 +125,7 @@ final class RecognitionsTest extends ModuleTestCase
         $marta = $this->person('Marta');
         $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob, $marta);
         $profiles = new FakeVisibleProfiles([FakeVisibleProfiles::profile((string) $marta->id, 'marta-del-core', 'Marta del core')]);
-        $this->app->instance(VisibleProfilesInterface::class, $profiles);
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
 
         $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
 
@@ -134,6 +134,27 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame($this->ana->id, $profiles->calls[0]['viewer']?->getAuthIdentifier());
         $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
         $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', 'marta-del-core'));
+        $this->assertSame(array_fill(0, count($profiles->methods), 'amongOrFail'), $profiles->methods);
+    }
+
+    public function test_profiles_that_cannot_be_read_offer_nobody_and_name_without_links(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+        $this->played('mesa-2', '2026-12-09 18:00:00', $this->ana, $this->bob);
+        $profiles = new FakeVisibleProfiles()->failing();
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
+
+        // Nobody can be told apart from somebody hidden: nobody is offered and nothing is given
+        $this->assertSame([], $this->recognitions()->openSubjects($this->ana));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-2', $this->handleOf($this->bob)));
+        $this->assertSame(1, $this->recognitionCount());
+
+        // One's own: the name stays (the account's own), the link goes while it cannot be decided
+        $given = $this->recognitions()->given($this->ana)[0];
+        $this->assertSame(['Bob', null], [$given->personName, $given->personUrl]);
+        $this->assertSame(['Ana', null], [$this->recognitions()->received($this->bob)[0]->personName, $this->recognitions()->received($this->bob)[0]->personUrl]);
+        $this->assertNotContains('among', $profiles->methods);
     }
 
     public function test_a_profile_only_for_association_members_is_not_offered_to_whoever_is_not_one(): void

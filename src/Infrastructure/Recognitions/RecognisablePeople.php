@@ -4,18 +4,25 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Infrastructure\Recognitions;
 
+use App\Application\Profiles\DTOs\VisibleProfileDTO;
 use App\Application\Profiles\Services\VisibleProfilesInterface;
+use App\Domain\Profiles\Exceptions\VisibleProfilesUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Seo\CloudinaryImageUrlBuilder;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Modules\Achievements\Domain\Repositories\AchievementPreferencesRepositoryInterface;
 use Modules\Achievements\Infrastructure\Leaderboard\LeaderboardProfiles;
+use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
 
 /**
  * Who among some accounts the viewer may be shown as a person to recognise (#11): a profile the
- * core lets the viewer see (VisibleProfilesInterface: deactivated, anonymized, hidden or stricter
- * profiles go), with a public name, and not hiding their achievements. Never decided by hand: the
- * rule and what the profile shows are the core's.
+ * core lets the viewer see (VisibleProfilesOrFailInterface: deactivated, anonymized, hidden or
+ * stricter profiles go), with a public name, and not hiding their achievements. Never decided by
+ * hand: the rule and what the profile shows are the core's.
+ *
+ * When the core cannot tell (core#871) it fails closed, warned once a day: nobody is offered (and
+ * so nothing can be given), and one's own recognitions keep the other person's name but lose the
+ * link to their profile.
  */
 final readonly class RecognisablePeople
 {
@@ -28,6 +35,7 @@ final readonly class RecognisablePeople
         private LeaderboardProfiles $profiles,
         private AchievementPreferencesRepositoryInterface $preferences,
         private CloudinaryImageUrlBuilder $cloudinary,
+        private AchievementWarnings $warnings,
     ) {}
 
     /**
@@ -40,7 +48,13 @@ final readonly class RecognisablePeople
             return [];
         }
 
-        $visible = $this->profiles->visibleTo($userIds, $viewer);
+        $visible = $this->visibleTo($userIds, $viewer);
+
+        // Unknown: nobody, never somebody the viewer might not see
+        if ($visible === null) {
+            return [];
+        }
+
         $people = [];
 
         foreach ($this->preferences->forUsers(array_map(strval(...), array_keys($visible))) as $userId => $choices) {
@@ -78,7 +92,8 @@ final readonly class RecognisablePeople
             return [];
         }
 
-        $visible = $this->profiles->visibleTo($userIds, $viewer);
+        // Unknown: names only, no link to a profile the owner might not see
+        $visible = $this->visibleTo($userIds, $viewer) ?? [];
         $named = [];
 
         foreach (array_chunk($userIds, self::ACCOUNTS_PER_QUERY) as $chunk) {
@@ -101,6 +116,24 @@ final readonly class RecognisablePeople
         }
 
         return $named;
+    }
+
+    /**
+     * @param  list<string>  $userIds
+     * @return array<string, VisibleProfileDTO>|null null when the core cannot tell
+     */
+    private function visibleTo(array $userIds, Authenticatable $viewer): ?array
+    {
+        try {
+            return $this->profiles->visibleTo($userIds, $viewer);
+        } catch (VisibleProfilesUnavailableException $exception) {
+            $this->warnings->warn('recognitions_profiles_unavailable', '[Achievements] The profiles of the people to recognise could not be read; nobody is offered.', [
+                'reason' => 'recognitions_profiles_unavailable',
+                'exception' => $exception::class,
+            ]);
+
+            return null;
+        }
     }
 
     private function avatar(?string $publicId): ?string

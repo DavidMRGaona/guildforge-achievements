@@ -6,7 +6,7 @@ namespace Modules\Achievements\Tests\Feature\Leaderboard;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
-use App\Application\Profiles\Services\VisibleProfilesInterface;
+use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Application\Services\EmailVerificationPolicyInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Events\UserAnonymized;
@@ -135,7 +135,7 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
         $profiles = new FakeVisibleProfiles([
             FakeVisibleProfiles::profile((string) $shown->id, 'la-publica', 'Pública según el core'),
         ]);
-        $this->app->instance(VisibleProfilesInterface::class, $profiles);
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
 
         $this->actingAs($viewer)->get('/logros/clasificacion')
             ->assertOk()
@@ -146,12 +146,32 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
 
         $this->assertNotSame([], $profiles->calls);
         $this->assertTrue(array_all($profiles->calls, static fn (array $call): bool => $call['viewer']?->getAuthIdentifier() === $viewer->id));
+        $this->assertSame(array_fill(0, count($profiles->methods), 'amongOrFail'), $profiles->methods);
+    }
+
+    public function test_profiles_that_cannot_be_read_leave_the_leaderboard_unavailable_never_empty(): void
+    {
+        $viewer = $this->scored('Vera', 'members', [$this->thirty]);
+        $this->scored('Pública', 'public', [$this->ten]);
+        $profiles = new FakeVisibleProfiles()->failing();
+        $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
+
+        $this->actingAs($viewer)->get('/logros/clasificacion')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('available', false)
+                ->has('entries', 0)
+                ->where('viewer.entry', null)
+                ->where('viewer.status', null));
+
+        $this->assertContains('amongOrFail', $profiles->methods);
+        $this->assertNotContains('among', $profiles->methods);
     }
 
     public function test_a_viewer_whose_own_profile_has_no_public_name_is_told_so(): void
     {
         $viewer = $this->scored('Vera', 'members', [$this->thirty]);
-        $this->app->instance(VisibleProfilesInterface::class, new FakeVisibleProfiles([
+        $this->app->instance(VisibleProfilesOrFailInterface::class, new FakeVisibleProfiles([
             FakeVisibleProfiles::profile((string) $viewer->id, 'vera', null),
         ]));
 
