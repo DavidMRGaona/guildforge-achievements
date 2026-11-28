@@ -156,6 +156,41 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame(0, $this->recognitionCount());
     }
 
+    public function test_whoever_only_created_the_table_is_neither_offered_nor_can_give(): void
+    {
+        // Carla published the table for Bob, who ran it; Ana played it
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(['Bob'], $this->names($this->recognitions()->openSubjects($this->ana)[0]));
+        $this->assertSame(['Ana'], $this->names($this->recognitions()->openSubjects($this->bob)[0]));
+        $this->assertSame([], $this->recognitions()->openSubjects($carla));
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($carla)));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($carla, 'mesa-1', $this->handleOf($this->ana)));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($carla, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_whoever_created_the_table_and_played_it_counts_for_playing(): void
+    {
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$carla, ActivityRole::Player],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(['Bob', 'Carla'], $this->names($this->recognitions()->openSubjects($this->ana)[0]));
+        $this->assertSame(['Ana', 'Bob'], $this->names($this->recognitions()->openSubjects($carla)[0]));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($carla, 'mesa-1', $this->handleOf($this->ana)));
+    }
+
     public function test_the_window_closes_at_the_end_of_its_last_day_in_the_display_zone(): void
     {
         // 1 December at 23:30 in Madrid: the 14 days end on the 15th at midnight in Madrid (23:00 UTC)

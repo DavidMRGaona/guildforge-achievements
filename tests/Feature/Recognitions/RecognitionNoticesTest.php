@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Tests\Feature\Recognitions;
 
+use App\Domain\Activity\ActivityRole;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -109,6 +110,21 @@ final class RecognitionNoticesTest extends ModuleTestCase
         $notices = $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS);
         $this->assertCount(1, $notices);
         $this->assertSame(1, $notices[0]->count);
+    }
+
+    public function test_whoever_only_created_the_table_is_not_invited(): void
+    {
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-2', '2026-12-09 20:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$this->marta, ActivityRole::Director],
+            [$this->bob, ActivityRole::Player],
+        ]);
+
+        $this->app->call([new SendRecognitionPromptsJob, 'handle']);
+
+        $this->assertSame([], $this->bellOf($carla, AchievementNoticeCategories::RECOGNITIONS));
+        $this->assertCount(1, $this->bellOf($this->marta, AchievementNoticeCategories::RECOGNITIONS));
     }
 
     public function test_nobody_is_invited_with_nobody_to_recognise(): void

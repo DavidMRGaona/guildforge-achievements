@@ -33,6 +33,7 @@ Hace falta el permiso «Gestionar el catálogo, los retos y los tipos de reconoc
 Quién jugó con quién no es público. Por eso:
 
 - Solo se puede reconocer a quien estuvo en la misma partida o campaña, y solo durante el plazo. Los torneos no cuentan.
+- Estar quiere decir jugarla o dirigirla: quien solo creó la mesa para otra persona no da ni recibe reconocimientos por ella, ni recibe el aviso.
 - No se ofrece a quien ha ocultado sus logros, a quien no tiene nombre público ni a nadie cuyo perfil no pueda ver quien reconoce.
 - Los totales del perfil y los logros que cuentan reconocimientos se actualizan el día 1 de cada mes, nunca justo después de una partida.
 - Quién dio cada uno solo lo saben quien lo da, quien lo recibe y quien tiene el permiso para moderarlos.

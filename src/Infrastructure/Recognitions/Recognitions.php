@@ -214,8 +214,8 @@ final class Recognitions implements RecognitionsInterface
     }
 
     /**
-     * The giver's sessions and campaigns of the ledger still within the window, one per subject,
-     * the most recent first.
+     * The giver's sessions and campaigns of the ledger still within the window where they played
+     * or directed, one per subject, the most recent first.
      *
      * @return list<AchievementFact>
      */
@@ -227,7 +227,7 @@ final class Recognitions implements RecognitionsInterface
         $open = [];
 
         foreach ($this->facts->forUser($giverId, RecognitionWindow::KINDS) as $fact) {
-            if (RecognitionWindow::recognisesKind($fact->kind) && RecognitionWindow::isOpen($fact->occurredAt, $now, $zone, $days)) {
+            if (RecognitionWindow::recognisesKind($fact->kind) && RecognitionWindow::recognisesRole($fact->role) && RecognitionWindow::isOpen($fact->occurredAt, $now, $zone, $days)) {
                 $open[$fact->sourceType."\0".$fact->subjectId] ??= $fact;
             }
         }
@@ -239,7 +239,7 @@ final class Recognitions implements RecognitionsInterface
     }
 
     /**
-     * Who took part in the subject as its source says now, without the giver; null unless the
+     * Who played or directed the subject as its source says now, without the giver; null unless the
      * answer is Read, the giver is among them and the subject is still within the window by the
      * giver's own fact.
      *
@@ -258,6 +258,10 @@ final class Recognitions implements RecognitionsInterface
 
         foreach ($result->facts as $fact) {
             /** @var ActivityFactDTO $fact */
+            if (! RecognitionWindow::recognisesRole($fact->role->value)) {
+                continue;
+            }
+
             $userId = strtolower($fact->userId);
 
             if ($userId === $giverId) {

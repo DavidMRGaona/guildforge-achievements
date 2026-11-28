@@ -40,6 +40,21 @@ trait BuildsRecognitions
         $this->app->make(ActivityLedgerInterface::class)->refreshSubject(InMemoryActivitySource::TYPE, $subjectId);
     }
 
+    /**
+     * The game with each person in the role the source reports for them (creator, director,
+     * player…), one fact per pair, recorded in the ledger as a source event would.
+     *
+     * @param  list<array{UserModel, ActivityRole}>  $parts
+     */
+    protected function playedWithRoles(string $subjectId, string $utc, array $parts): void
+    {
+        InMemoryActivitySource::put($subjectId, array_map(
+            static fn (array $part): ActivityFactDTO => new ActivityFactDTO((string) $part[0]->id, $part[1], new DateTimeImmutable($utc, new DateTimeZone('UTC'))),
+            $parts,
+        ));
+        $this->app->make(ActivityLedgerInterface::class)->refreshSubject(InMemoryActivitySource::TYPE, $subjectId);
+    }
+
     protected function typeId(string $starterKey = 'great_storytelling'): string
     {
         return strtolower((string) DB::table('achievements_recognition_types')->where('starter_key', $starterKey)->value('id'));

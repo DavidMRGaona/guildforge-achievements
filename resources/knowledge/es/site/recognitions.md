@@ -16,6 +16,8 @@ En **Logros**, con la sesión iniciada, pulsa **Reconocimientos**. Salen tus par
 
 A cada persona le das uno por partida, y nunca a ti. Después de jugar te puede llegar un aviso que te lo recuerda, como mucho uno al día.
 
+Cuentan quienes jugaron la partida o la campaña con su cuenta y la plaza confirmada (no en lista de espera, pendientes ni de baja) y quienes la dirigieron. Quien solo creó la mesa, sin jugarla ni dirigirla, no sale en la lista ni puede dar reconocimientos por ella. Tampoco sale quien jugó sin estar apuntado con su cuenta.
+
 No salen los torneos, ni quien ha ocultado sus logros, ni quien no tiene nombre público, ni nadie cuyo perfil no puedas ver.
 
 ## Quién ve qué
