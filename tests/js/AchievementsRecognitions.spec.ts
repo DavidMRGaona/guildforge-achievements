@@ -37,6 +37,7 @@ function subject(overrides: Partial<RecognitionSubject> = {}): RecognitionSubjec
                 profileUrl: '/miembros/bob',
                 avatarUrl: null,
                 givenTypeId: null,
+                typeIds: [storytelling.id, companion.id],
             },
         ],
         ...overrides,
@@ -99,6 +100,45 @@ describe('Achievements/Recognitions', () => {
         );
     });
 
+    it('offers each person only the types for their role in the game', () => {
+        const wrapper = mount(Recognitions, {
+            props: {
+                ...base,
+                subjects: [
+                    subject({
+                        people: [
+                            {
+                                handle: 'bob',
+                                publicName: 'Bob',
+                                profileUrl: '/miembros/bob',
+                                avatarUrl: null,
+                                givenTypeId: null,
+                                typeIds: [storytelling.id],
+                            },
+                            {
+                                handle: 'marta',
+                                publicName: 'Marta',
+                                profileUrl: '/miembros/marta',
+                                avatarUrl: null,
+                                givenTypeId: null,
+                                typeIds: [companion.id],
+                            },
+                        ],
+                    }),
+                ],
+            },
+            global: { stubs },
+        });
+
+        const people = wrapper.findAll('[data-test="person"]');
+        expect(people[0].findAll('[data-test="type"]').map((button) => button.text())).toEqual([
+            'Gran narración',
+        ]);
+        expect(people[1].findAll('[data-test="type"]').map((button) => button.text())).toEqual([
+            'Buen compañero',
+        ]);
+    });
+
     it('says what was already given instead of the buttons', () => {
         const wrapper = mount(Recognitions, {
             props: {
@@ -112,6 +152,7 @@ describe('Achievements/Recognitions', () => {
                                 profileUrl: '/miembros/bob',
                                 avatarUrl: null,
                                 givenTypeId: storytelling.id,
+                                typeIds: [storytelling.id, companion.id],
                             },
                         ],
                     }),

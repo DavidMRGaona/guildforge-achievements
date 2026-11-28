@@ -246,7 +246,7 @@ final class RecognitionsReviewTest extends ModuleTestCase
 
         $left = $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS);
         $this->assertCount(1, $left);
-        $this->assertSame('Marta te ha reconocido: «Gran narración»', $left[0]->title);
+        $this->assertSame('Marta te ha reconocido: «Gran ambiente»', $left[0]->title);
     }
 
     public function test_the_giver_is_the_notices_actor_so_their_name_goes_with_them(): void

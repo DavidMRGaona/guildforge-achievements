@@ -263,6 +263,130 @@ final class RecognitionsTest extends ModuleTestCase
         );
     }
 
+    public function test_each_person_is_offered_only_the_types_for_their_role(): void
+    {
+        $marta = $this->person('Marta');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+            [$marta, ActivityRole::Player],
+        ]);
+
+        $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
+
+        $this->assertSame(['Bob', 'Marta'], array_map(static fn (RecognisablePersonDTO $person): string => $person->publicName, $people));
+        $this->assertEqualsCanonicalizing($this->typeIds('great_storytelling', 'great_atmosphere', 'helps_newcomers'), $people[0]->typeIds);
+        $this->assertEqualsCanonicalizing($this->typeIds('good_companion', 'great_atmosphere', 'helps_newcomers'), $people[1]->typeIds);
+    }
+
+    public function test_whoever_played_and_directed_is_offered_the_types_of_both(): void
+    {
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->bob, ActivityRole::Player],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertEqualsCanonicalizing(
+            $this->typeIds('great_storytelling', 'good_companion', 'great_atmosphere', 'helps_newcomers'),
+            $this->recognitions()->openSubjects($this->ana)[0]->people[0]->typeIds,
+        );
+    }
+
+    public function test_a_type_not_for_the_receivers_role_is_refused_on_the_server(): void
+    {
+        $marta = $this->person('Marta');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+            [$marta, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($marta), 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'good_companion'));
+        $this->assertSame(0, $this->recognitionCount());
+
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($marta), 'good_companion'));
+    }
+
+    public function test_in_a_campaign_the_direction_and_the_players_get_only_their_own_types(): void
+    {
+        CampaignActivitySource::reset();
+        $this->registerSource(CampaignActivitySource::class);
+        $marta = $this->person('Marta');
+        $when = new DateTimeImmutable('2026-12-08 18:00:00', new DateTimeZone('UTC'));
+        CampaignActivitySource::put('campana-1', [
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Director, $when),
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Player, $when),
+            new ActivityFactDTO((string) $marta->id, ActivityRole::Player, $when),
+        ]);
+        $this->app->make(ActivityLedgerInterface::class)->refreshSubject(CampaignActivitySource::TYPE, 'campana-1');
+        $give = fn (UserModel $receiver, string $type): GiveRecognitionOutcome => $this->recognitions()->give($this->ana, CampaignActivitySource::TYPE, 'campana-1', $this->handleOf($receiver), $this->typeId($type));
+
+        $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
+        $this->assertEqualsCanonicalizing($this->typeIds('great_storytelling', 'great_atmosphere', 'helps_newcomers'), $people[0]->typeIds);
+        $this->assertEqualsCanonicalizing($this->typeIds('good_companion', 'great_atmosphere', 'helps_newcomers'), $people[1]->typeIds);
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $give($marta, 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $give($this->bob, 'good_companion'));
+        $this->assertSame(0, $this->recognitionCount());
+
+        $this->assertSame(GiveRecognitionOutcome::Given, $give($this->bob, 'great_storytelling'));
+        $this->assertSame(GiveRecognitionOutcome::Given, $give($marta, 'good_companion'));
+    }
+
+    public function test_the_receivers_role_is_read_from_the_source_when_giving(): void
+    {
+        $when = new DateTimeImmutable('2026-12-08 18:00:00', new DateTimeZone('UTC'));
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+        // Bob now only plays, and the ledger has not heard yet
+        InMemoryActivitySource::put('mesa-1', [
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Player, $when),
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Player, $when),
+        ]);
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'great_storytelling'));
+        $this->assertSame(0, $this->recognitionCount());
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'good_companion'));
+    }
+
+    public function test_somebody_with_no_type_for_their_role_is_not_offered(): void
+    {
+        $marta = $this->person('Marta');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+            [$marta, ActivityRole::Player],
+        ]);
+        DB::table('achievements_recognition_types')->where('starter_key', '!=', 'great_storytelling')->update(['is_active' => false]);
+
+        $this->assertSame(['Bob'], $this->names($this->recognitions()->openSubjects($this->ana)[0]));
+    }
+
+    public function test_a_type_without_an_audience_of_its_own_is_for_both_and_an_unknown_one_for_nobody(): void
+    {
+        // As a site that had the types before: the column's default
+        DB::table('achievements_recognition_types')->insert([
+            'id' => $older = '0199a000-0000-7000-8000-000000000001',
+            'name' => 'De antes',
+            'icon' => 'star',
+            'colour' => 'sky',
+            'is_active' => true,
+        ]);
+        DB::table('achievements_recognition_types')->where('starter_key', 'helps_newcomers')->update(['audience' => 'npc']);
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+
+        $typeIds = $this->recognitions()->openSubjects($this->ana)[0]->people[0]->typeIds;
+
+        $this->assertContains($older, $typeIds);
+        $this->assertNotContains($this->typeId('helps_newcomers'), $typeIds);
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob), 'helps_newcomers'));
+    }
+
     public function test_the_window_closes_at_the_end_of_its_last_day_in_the_display_zone(): void
     {
         // 1 December at 23:30 in Madrid: the 14 days end on the 15th at midnight in Madrid (23:00 UTC)
@@ -327,7 +451,7 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertCount(1, $received);
         $this->assertSame('Ana', $received[0]->personName);
         $this->assertSame('2026-12', $received[0]->month);
-        $this->assertSame('Gran narración', $received[0]->type->name);
+        $this->assertSame('Gran ambiente', $received[0]->type->name);
 
         $this->actingAs($this->bob)
             ->get(route('achievements.recognitions'))
@@ -361,7 +485,7 @@ final class RecognitionsTest extends ModuleTestCase
         $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob));
 
         // The owner at once; anybody else, nothing yet
-        $this->assertSame([['Gran narración', 1]], $this->totals($this->render($this->bob, $this->bob)));
+        $this->assertSame([['Gran ambiente', 1]], $this->totals($this->render($this->bob, $this->bob)));
         $this->assertSame(1, $this->stat($this->render($this->bob, $this->bob)));
         $this->assertNull($this->section($this->render($this->bob, $marta)));
         $this->assertNull($this->stat($this->render($this->bob, $marta)));
@@ -372,7 +496,7 @@ final class RecognitionsTest extends ModuleTestCase
 
         // The 1st in Madrid: last month's count
         $this->travelTo(new DateTimeImmutable('2026-12-31 23:00:00', new DateTimeZone('UTC')));
-        $this->assertSame([['Gran narración', 1]], $this->totals($this->render($this->bob, $marta)));
+        $this->assertSame([['Gran ambiente', 1]], $this->totals($this->render($this->bob, $marta)));
         $this->assertSame(1, $this->stat($this->render($this->bob, $marta)));
         $section = $this->section($this->render($this->bob, $marta));
         $this->assertInstanceOf(ResolvedProfileSectionDTO::class, $section);
@@ -390,7 +514,7 @@ final class RecognitionsTest extends ModuleTestCase
 
         $this->assertNull($this->section($this->render($this->bob, $marta)));
         $this->assertNull($this->stat($this->render($this->bob, $marta)));
-        $this->assertSame([['Gran narración', 1]], $this->totals($this->render($this->bob, $this->bob)));
+        $this->assertSame([['Gran ambiente', 1]], $this->totals($this->render($this->bob, $this->bob)));
     }
 
     public function test_the_receiver_takes_one_away_and_nobody_else_can(): void
@@ -414,6 +538,7 @@ final class RecognitionsTest extends ModuleTestCase
             ->get(route('achievements.recognitions'))
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->where('subjects.0.people.0.handle', $this->handleOf($this->bob))
+                ->has('subjects.0.people.0.typeIds', 3)
                 ->missing('subjects.0.people.0.userId'));
 
         $this->actingAs($this->ana)->post(route('achievements.recognitions.store'), [
@@ -488,9 +613,17 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertTrue($manager->can('delete', RecognitionTypeModel::query()->where('starter_key', 'good_companion')->sole()));
     }
 
-    private function give(UserModel $giver, string $subjectId, string $handle, string $type = 'great_storytelling'): GiveRecognitionOutcome
+    private function give(UserModel $giver, string $subjectId, string $handle, string $type = 'great_atmosphere'): GiveRecognitionOutcome
     {
         return $this->recognitions()->give($giver, InMemoryActivitySource::TYPE, $subjectId, $handle, $this->typeId($type));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function typeIds(string ...$starterKeys): array
+    {
+        return array_values(array_map($this->typeId(...), $starterKeys));
     }
 
     /**

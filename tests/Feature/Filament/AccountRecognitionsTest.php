@@ -103,7 +103,7 @@ final class AccountRecognitionsTest extends ModuleTestCase
         $table = Livewire::test(AccountRecognitions::class, ['userId' => (string) $this->bob->id]);
         $html = $table->html();
 
-        $this->assertStringContainsString('Gran narración', $html);
+        $this->assertStringContainsString('Gran ambiente', $html);
         $this->assertStringContainsString('12/2026', $html);
         $this->assertStringNotContainsString('mesa-1', $html);
         $this->assertStringNotContainsString('10/12/2026', $html);

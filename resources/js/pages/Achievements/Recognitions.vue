@@ -63,6 +63,10 @@ function removeLabel(item: OwnRecognition): string {
           });
 }
 
+function typesFor(person: RecognisablePerson): RecognitionType[] {
+    return props.types.filter((type) => person.typeIds.includes(type.id));
+}
+
 function typeName(id: string | null): string {
     return props.types.find((type) => type.id === id)?.name ?? '';
 }
@@ -295,7 +299,7 @@ function remove(): void {
                                 "
                             >
                                 <button
-                                    v-for="type in types"
+                                    v-for="type in typesFor(person)"
                                     :key="type.id"
                                     type="button"
                                     class="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-default px-3 text-sm font-medium text-base-primary hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"

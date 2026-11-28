@@ -5,7 +5,7 @@ summary: Cómo reconocer lo bueno de quienes han jugado contigo, quién ve cada 
 category: community
 audience: site
 order: 46
-keywords: [reconocimientos, reconocer, reconocimiento, agradecer, gracias, gran narración, buen compañero, ayuda a quien empieza, gran ambiente, compañeros, mesa, partida, campaña, quién me ha reconocido, quitar reconocimiento, privacidad]
+keywords: [reconocimientos, reconocer, dirección, jugadores, para quién, reconocimiento, agradecer, gracias, gran narración, buen compañero, ayuda a quien empieza, gran ambiente, compañeros, mesa, partida, campaña, quién me ha reconocido, quitar reconocimiento, privacidad]
 related: [achievements.site.achievements, achievements.site.notices, achievements.site.privacy, core.site.public-profile]
 ---
 Después de una partida o una campaña puedes reconocer lo bueno de quienes jugaron contigo: «Gran narración», «Buen compañero», «Ayuda a quien empieza», «Gran ambiente»… Siempre es en positivo: no hay forma de dar nada malo.
@@ -13,6 +13,8 @@ Después de una partida o una campaña puedes reconocer lo bueno de quienes juga
 ## Dar un reconocimiento
 
 En **Logros**, con la sesión iniciada, pulsa **Reconocimientos**. Salen tus partidas y campañas de los últimos días (normalmente 14, contados desde el día de la partida) y, en cada una, las personas a las que puedes reconocer. Elige el tipo y listo.
+
+Cada persona tiene los tipos de su papel en esa partida o campaña: a quien dirigió le puedes dar los de la dirección, como «Gran narración»; a quien jugó, los de jugadores, como «Buen compañero»; y a cualquiera de los dos, los que valen para ambos, como «Gran ambiente» o «Ayuda a quien empieza». Si alguien jugó y dirigió a la vez, tiene los de los dos. Qué tipo es para quién lo decide cada asociación, así que puede variar.
 
 A cada persona le das uno por partida, y nunca a ti. Después de jugar te puede llegar un aviso que te lo recuerda, como mucho uno al día.
 

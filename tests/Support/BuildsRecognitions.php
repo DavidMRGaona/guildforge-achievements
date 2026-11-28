@@ -55,7 +55,7 @@ trait BuildsRecognitions
         $this->app->make(ActivityLedgerInterface::class)->refreshSubject(InMemoryActivitySource::TYPE, $subjectId);
     }
 
-    protected function typeId(string $starterKey = 'great_storytelling'): string
+    protected function typeId(string $starterKey = 'great_atmosphere'): string
     {
         return strtolower((string) DB::table('achievements_recognition_types')->where('starter_key', $starterKey)->value('id'));
     }

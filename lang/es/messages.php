@@ -644,9 +644,16 @@ return [
             'icon' => 'Icono',
             'colour' => 'Color',
             'is_active' => 'Activo',
+            'audience' => 'Para quién',
         ],
         'helpers' => [
             'is_active' => 'Apagado, nadie puede darlo, pero los que ya se dieron siguen contando.',
+            'audience' => 'Se ofrece a quien tuvo ese papel en la partida o la campaña. Quien jugó y dirigió a la vez puede recibir los de ambos.',
+        ],
+        'audiences' => [
+            'directors' => 'Dirección',
+            'players' => 'Jugadores',
+            'both' => 'Ambos',
         ],
         'delete' => [
             'description' => 'Solo se puede borrar un tipo que no se ha dado nunca. No se puede deshacer. Si ya se ha dado, apágalo.',
