@@ -27,6 +27,7 @@ use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\CampaignActivitySource;
 use Modules\Achievements\Tests\Support\FailingFactsReader;
 use Modules\Achievements\Tests\Support\ScriptedActivitySource;
 use Tests\Support\Activity\InMemoryActivitySource;
@@ -72,6 +73,7 @@ final class RecognitionsTest extends ModuleTestCase
     {
         InMemoryActivitySource::reset();
         ScriptedActivitySource::reset();
+        CampaignActivitySource::reset();
 
         parent::tearDown();
     }
@@ -154,6 +156,111 @@ final class RecognitionsTest extends ModuleTestCase
             $this->recognitions()->give($this->ana, ScriptedActivitySource::TYPE, 'torneo-1', $this->handleOf($this->bob), $this->typeId()),
         );
         $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_whoever_only_created_the_table_is_neither_offered_nor_can_give(): void
+    {
+        // Carla published the table for Bob, who ran it; Ana played it
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(['Bob'], $this->names($this->recognitions()->openSubjects($this->ana)[0]));
+        $this->assertSame(['Ana'], $this->names($this->recognitions()->openSubjects($this->bob)[0]));
+        $this->assertSame([], $this->recognitions()->openSubjects($carla));
+
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($carla)));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($carla, 'mesa-1', $this->handleOf($this->ana)));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($carla, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_whoever_created_the_table_and_played_it_counts_for_playing(): void
+    {
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$carla, ActivityRole::Player],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(['Bob', 'Carla'], $this->names($this->recognitions()->openSubjects($this->ana)[0]));
+        $this->assertSame(['Ana', 'Bob'], $this->names($this->recognitions()->openSubjects($carla)[0]));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($carla, 'mesa-1', $this->handleOf($this->ana)));
+    }
+
+    public function test_a_recognition_goes_once_its_giver_only_created_the_table(): void
+    {
+        $carla = $this->person('Carla');
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$carla, ActivityRole::Player],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($carla, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($carla)));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+
+        // Carla leaves the players: the source still reports her as the one who created it
+        $this->playedWithRoles('mesa-1', '2026-12-08 18:00:00', [
+            [$carla, ActivityRole::Creator],
+            [$this->bob, ActivityRole::Director],
+            [$this->ana, ActivityRole::Player],
+        ]);
+
+        $this->assertSame(1, $this->recognitionCount());
+        $this->assertSame('Ana', $this->recognitions()->received($this->bob)[0]->personName);
+    }
+
+    public function test_the_giver_counts_by_what_the_source_says_now_not_the_ledger(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        // Ana is no longer a player, only the one who created it, and the ledger has not heard yet
+        InMemoryActivitySource::put('mesa-1', [
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Creator, new DateTimeImmutable('2026-12-08 18:00:00')),
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Player, new DateTimeImmutable('2026-12-08 18:00:00')),
+        ]);
+
+        $this->assertSame([], $this->recognitions()->openSubjects($this->ana));
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_in_a_campaign_whoever_only_created_it_takes_no_part(): void
+    {
+        CampaignActivitySource::reset();
+        $this->registerSource(CampaignActivitySource::class);
+        $carla = $this->person('Carla');
+        $when = new DateTimeImmutable('2026-12-08 18:00:00', new DateTimeZone('UTC'));
+        CampaignActivitySource::put('campana-1', [
+            new ActivityFactDTO((string) $carla->id, ActivityRole::Creator, $when),
+            new ActivityFactDTO((string) $this->bob->id, ActivityRole::Director, $when),
+            new ActivityFactDTO((string) $this->ana->id, ActivityRole::Player, $when),
+        ]);
+        $this->app->make(ActivityLedgerInterface::class)->refreshSubject(CampaignActivitySource::TYPE, 'campana-1');
+
+        $subjects = $this->recognitions()->openSubjects($this->ana);
+        $this->assertSame('Campaña campana-1', $subjects[0]->title);
+        $this->assertSame(['Bob'], $this->names($subjects[0]));
+        $this->assertSame(['Ana'], $this->names($this->recognitions()->openSubjects($this->bob)[0]));
+        $this->assertSame([], $this->recognitions()->openSubjects($carla));
+        $this->assertSame(
+            GiveRecognitionOutcome::Refused,
+            $this->recognitions()->give($carla, CampaignActivitySource::TYPE, 'campana-1', $this->handleOf($this->ana), $this->typeId()),
+        );
+        $this->assertSame(
+            GiveRecognitionOutcome::Refused,
+            $this->recognitions()->give($this->ana, CampaignActivitySource::TYPE, 'campana-1', $this->handleOf($carla), $this->typeId()),
+        );
+        $this->assertSame(
+            GiveRecognitionOutcome::Given,
+            $this->recognitions()->give($this->ana, CampaignActivitySource::TYPE, 'campana-1', $this->handleOf($this->bob), $this->typeId()),
+        );
     }
 
     public function test_the_window_closes_at_the_end_of_its_last_day_in_the_display_zone(): void

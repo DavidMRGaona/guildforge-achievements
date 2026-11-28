@@ -14,8 +14,9 @@ use Modules\Achievements\Application\Enums\GiveRecognitionOutcome;
  * Recognitions between people who played together (#11).
  *
  * Who played with whom is not public, so:
- * - the giver is offered only the other participants of a session or campaign they took part in
- *   (the core's activity reader, read now; nothing when it is not Read), within the window, whose
+ * - the giver is offered only the other participants of a session or campaign they took part in,
+ *   those with the `player` or `director` role, never whoever only created it (#43) (the core's
+ *   activity reader, read now; nothing when it is not Read), within the window, whose
  *   profile the giver may see (the core's access rule), with a public name and not hiding their
  *   achievements; tournaments never;
  * - the receiver sees who gave it, with the month and year, never the subject;

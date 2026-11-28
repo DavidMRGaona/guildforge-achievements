@@ -58,6 +58,11 @@ final class SendRecognitionPromptsJob implements ShouldBeUniqueUntilProcessing, 
 
         foreach (RecognitionWindow::KINDS as $kind) {
             foreach ($facts->forKindBetween($kind, $since, $now) as $fact) {
+                // Whoever only created it is never asked (#43); openSubjects() decides anyway
+                if (! RecognitionWindow::recognisesRole($fact->role)) {
+                    continue;
+                }
+
                 $byPerson[$fact->userId][$fact->sourceType."\0".$fact->subjectId] = [$fact->sourceType, $fact->subjectId];
             }
         }
