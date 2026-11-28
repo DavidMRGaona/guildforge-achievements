@@ -84,7 +84,32 @@ final class RecognitionTypeResourceTest extends ModuleTestCase
             ->assertHasNoFormErrors();
 
         $type = RecognitionTypeModel::query()->where('name', 'Gran estrategia')->sole();
-        $this->assertSame(['target', 'teal', true, null], [$type->icon, $type->colour, $type->is_active, $type->starter_key]);
+        $this->assertSame(['target', 'teal', true, null, 'both'], [$type->icon, $type->colour, $type->is_active, $type->starter_key, $type->audience]);
+    }
+
+    public function test_a_type_is_for_the_direction_the_players_or_both(): void
+    {
+        $this->actingAs($this->userWith(AchievementPolicy::MANAGE));
+
+        Livewire::test(CreateRecognitionType::class)
+            ->fillForm(['name' => 'Mesa bien preparada', 'icon' => 'target', 'colour' => 'teal', 'audience' => 'directors'])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('directors', RecognitionTypeModel::query()->where('name', 'Mesa bien preparada')->value('audience'));
+
+        Livewire::test(CreateRecognitionType::class)
+            ->fillForm(['name' => 'Otra', 'icon' => 'target', 'colour' => 'teal', 'audience' => 'npc'])
+            ->call('create')
+            ->assertHasFormErrors(['audience']);
+
+        $type = RecognitionTypeModel::query()->where('starter_key', 'great_atmosphere')->sole();
+        Livewire::test(EditRecognitionType::class, ['record' => $type->id])
+            ->assertSchemaStateSet(['audience' => 'both'])
+            ->fillForm(['audience' => 'players'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame('players', $type->refresh()->audience);
     }
 
     public function test_icon_and_colour_come_from_the_core_lists_and_the_name_is_short(): void
@@ -138,7 +163,7 @@ final class RecognitionTypeResourceTest extends ModuleTestCase
         $this->assertSame(RowDetailsAction::NAME, $first->getName());
 
         $visibleFrom = array_map(static fn (Column $column): ?string => $column->getVisibleFrom(), $table->getColumns());
-        $this->assertSame(['name' => null, 'is_active' => null, 'icon' => 'sm', 'colour' => 'sm'], $visibleFrom);
+        $this->assertSame(['name' => null, 'is_active' => null, 'audience' => 'sm', 'icon' => 'md', 'colour' => 'md'], $visibleFrom);
     }
 
     private function switchRecognitions(bool $on = true): void

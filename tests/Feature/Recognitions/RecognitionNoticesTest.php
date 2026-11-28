@@ -75,7 +75,7 @@ final class RecognitionNoticesTest extends ModuleTestCase
 
         $notices = $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS);
         $this->assertCount(1, $notices);
-        $this->assertSame('Ana te ha reconocido: «Gran narración»', $notices[0]->title);
+        $this->assertSame('Ana te ha reconocido: «Gran ambiente»', $notices[0]->title);
         $this->assertStringNotContainsString('mesa-1', $notices[0]->title.' '.$notices[0]->body);
         $this->assertSame('/logros/reconocimientos', $notices[0]->url);
 

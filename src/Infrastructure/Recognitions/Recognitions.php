@@ -81,13 +81,21 @@ final class Recognitions implements RecognitionsInterface
 
             $people = [];
 
-            foreach ($this->people->among($participants['others'], $giver) as $userId => $person) {
+            foreach ($this->people->among(array_map(strval(...), array_keys($participants['others'])), $giver) as $userId => $person) {
+                $typeIds = $this->typeIdsFor($participants['others'][$userId] ?? []);
+
+                // Nothing their role may get: nobody to offer
+                if ($typeIds === []) {
+                    continue;
+                }
+
                 $people[] = new RecognisablePersonDTO(
                     handle: $person['handle'],
                     publicName: $person['publicName'],
                     profileUrl: $person['profileUrl'],
                     avatarUrl: $person['avatarUrl'],
                     givenTypeId: $given[$fact->sourceType."\0".$fact->subjectId."\0".$userId] ?? null,
+                    typeIds: $typeIds,
                 );
             }
 
@@ -138,13 +146,14 @@ final class Recognitions implements RecognitionsInterface
 
             $receiverId = null;
 
-            foreach ($this->people->among($participants['others'], $giver) as $userId => $person) {
+            foreach ($this->people->among(array_map(strval(...), array_keys($participants['others'])), $giver) as $userId => $person) {
                 if ($person['handle'] === mb_strtolower(trim($receiverHandle))) {
                     $receiverId = (string) $userId;
                 }
             }
 
-            if ($receiverId === null) {
+            // The type must be for the receiver's role there now (#45), whatever the page offered
+            if ($receiverId === null || ! in_array($typeId, $this->typeIdsFor($participants['others'][$receiverId] ?? []), true)) {
                 return GiveRecognitionOutcome::Refused;
             }
 
@@ -239,11 +248,11 @@ final class Recognitions implements RecognitionsInterface
     }
 
     /**
-     * Who played or directed the subject as its source says now, without the giver; null unless the
-     * answer is Read, the giver is among them and the subject is still within the window by the
-     * giver's own fact.
+     * Who played or directed the subject as its source says now, without the giver, each with
+     * their roles there; null unless the answer is Read, the giver is among them and the subject
+     * is still within the window by the giver's own fact.
      *
-     * @return array{others: list<string>, occurredAt: DateTimeImmutable}|null
+     * @return array{others: array<string, list<string>>, occurredAt: DateTimeImmutable}|null
      */
     private function participants(string $sourceType, string $subjectId, string $giverId): ?array
     {
@@ -266,8 +275,8 @@ final class Recognitions implements RecognitionsInterface
 
             if ($userId === $giverId) {
                 $occurredAt = $occurredAt === null || $fact->occurredAt > $occurredAt ? $fact->occurredAt : $occurredAt;
-            } else {
-                $others[$userId] = true;
+            } elseif (! in_array($fact->role->value, $others[$userId] ?? [], true)) {
+                $others[$userId][] = $fact->role->value;
             }
         }
 
@@ -277,7 +286,18 @@ final class Recognitions implements RecognitionsInterface
             return null;
         }
 
-        return ['others' => array_map(strval(...), array_keys($others)), 'occurredAt' => $occurredAt];
+        return ['others' => $others, 'occurredAt' => $occurredAt];
+    }
+
+    /**
+     * The active types somebody with these roles in a subject may get (#45), in the types' order.
+     *
+     * @param  list<string>  $roles
+     * @return list<string>
+     */
+    private function typeIdsFor(array $roles): array
+    {
+        return array_map(strval(...), array_keys(array_filter($this->activeTypes(), static fn (RecognitionType $type): bool => $type->admitsAny($roles))));
     }
 
     private function describe(string $sourceType, string $subjectId, Authenticatable $giver): ?ActivitySubjectDTO

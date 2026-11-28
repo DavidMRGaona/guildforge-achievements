@@ -195,6 +195,8 @@ export interface RecognisablePerson {
     avatarUrl: string | null;
     /** The type already given to this person for this game, if any */
     givenTypeId: string | null;
+    /** The types this person may get for their role in this game (directing, playing or both) */
+    typeIds: string[];
 }
 
 /** A session or campaign the viewer took part in and may still recognise people of */

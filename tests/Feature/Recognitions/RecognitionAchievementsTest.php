@@ -102,12 +102,12 @@ final class RecognitionAchievementsTest extends ModuleTestCase
     public function test_a_type_counts_only_its_own(): void
     {
         $companion = $this->achievement(AchievementRule::recognitions(1, $this->typeId('good_companion'))?->toArray() ?? [], ['name' => 'Buen compañero']);
-        $storytelling = $this->achievement(AchievementRule::recognitions(1, $this->typeId())?->toArray() ?? [], ['name' => 'Gran narrador']);
+        $atmosphere = $this->achievement(AchievementRule::recognitions(1, $this->typeId())?->toArray() ?? [], ['name' => 'Gran ambiente']);
         $this->travelTo(new DateTimeImmutable('2027-01-02 12:00:00', new DateTimeZone('UTC')));
 
         $this->evaluator()->evaluate([(string) $this->bob->id], silent: false);
 
-        $this->assertTrue($this->holds($this->bob, $storytelling->id));
+        $this->assertTrue($this->holds($this->bob, $atmosphere->id));
         $this->assertFalse($this->holds($this->bob, $companion->id));
     }
 

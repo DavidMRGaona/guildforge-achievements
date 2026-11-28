@@ -12,6 +12,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 use Modules\Achievements\Domain\Recognitions\Recognition;
+use Modules\Achievements\Domain\Recognitions\RecognitionAudience;
 use Modules\Achievements\Domain\Recognitions\RecognitionRefusal;
 use Modules\Achievements\Domain\Recognitions\RecognitionType;
 use Modules\Achievements\Domain\Repositories\RecognitionRepositoryInterface;
@@ -246,7 +247,7 @@ final readonly class EloquentRecognitionRepository implements RecognitionReposit
         foreach ($this->db->table(self::TYPES_TABLE)->orderBy('name')->orderBy('id')->get() as $row) {
             /** @var stdClass $row */
             $id = strtolower((string) $row->id);
-            $types[$id] = new RecognitionType($id, (string) $row->name, (string) $row->icon, (string) $row->colour, (bool) $row->is_active);
+            $types[$id] = new RecognitionType($id, (string) $row->name, (string) $row->icon, (string) $row->colour, (bool) $row->is_active, RecognitionAudience::tryFrom((string) $row->audience));
         }
 
         return $types;

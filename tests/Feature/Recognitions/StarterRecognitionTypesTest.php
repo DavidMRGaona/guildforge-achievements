@@ -31,6 +31,14 @@ final class StarterRecognitionTypesTest extends ModuleTestCase
         $this->assertTrue($types->every(static fn (RecognitionTypeModel $type): bool => $type->is_active));
     }
 
+    public function test_each_starter_type_is_for_its_own_role(): void
+    {
+        $this->assertSame(
+            ['good_companion' => 'players', 'great_atmosphere' => 'both', 'great_storytelling' => 'directors', 'helps_newcomers' => 'both'],
+            RecognitionTypeModel::query()->orderBy('starter_key')->pluck('audience', 'starter_key')->all(),
+        );
+    }
+
     public function test_installing_again_adds_only_what_is_missing_and_never_touches_an_edited_type(): void
     {
         RecognitionTypeModel::query()->where('starter_key', 'great_atmosphere')->delete();

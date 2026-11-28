@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $icon
  * @property string $colour
  * @property bool $is_active
+ * @property string $audience a RecognitionAudience value (#45)
  * @property string|null $starter_key
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -38,12 +39,13 @@ final class RecognitionTypeModel extends Model
      */
     protected $attributes = [
         'is_active' => true,
+        'audience' => 'both',
     ];
 
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'icon', 'colour', 'is_active'];
+    protected $fillable = ['name', 'icon', 'colour', 'is_active', 'audience'];
 
     /**
      * @return array<string, string>
