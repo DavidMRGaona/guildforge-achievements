@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Infrastructure\Leaderboard;
 
-use App\Application\Profiles\DTOs\PublicProfileDTO;
-use App\Application\Profiles\Services\ProfileAccessRule;
 use App\Domain\Activity\ActivityIdentifierRule;
 use App\Infrastructure\Seo\CloudinaryImageUrlBuilder;
 use DateTimeImmutable;
@@ -29,9 +27,9 @@ use Throwable;
  * as it is now), so nobody sees the points of two people who played together rise at once, while a
  * revoke or a change of points applies at once:
  *
- * 1. the core describes each candidate's profile and its ProfileAccessRule keeps those the viewer
- *    may see (visibleAmong(): deactivated, anonymized, hidden or stricter profiles go, as on the
- *    profile page; the viewer always sees their own);
+ * 1. the core says which candidates' profiles the viewer may see (VisibleProfilesInterface:
+ *    deactivated, anonymized, hidden or stricter profiles go, as on the profile page; the viewer
+ *    always sees their own);
  * 2. accounts without a public name go, the viewer's own included: nobody is ever shown by the
  *    account name;
  * 3. each person's choices are read again, so hiding achievements or opting out takes effect at once;
@@ -51,7 +49,6 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
     public function __construct(
         private PointsCutoffInterface $cutoff,
         private LeaderboardProfiles $profiles,
-        private ProfileAccessRule $access,
         private AchievementPreferencesRepositoryInterface $preferences,
         private AchievementPointsRepositoryInterface $points,
         private AchievementPointsInterface $pointsShown,
@@ -122,7 +119,7 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
             page: $page,
             lastPage: $lastPage,
             viewer: $viewerEntry,
-            viewerStatus: $viewerEntry instanceof LeaderboardEntryDTO ? LeaderboardViewerStatus::Listed : $this->statusOf($viewerId, $period),
+            viewerStatus: $viewerEntry instanceof LeaderboardEntryDTO ? LeaderboardViewerStatus::Listed : $this->statusOf($viewer, $viewerId, $period),
         );
     }
 
@@ -139,22 +136,14 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
         $standings = $this->points->everyone($period, $cut);
         $standings[$viewerId] = $this->points->breakdowns([$viewerId], $period)[$viewerId];
 
-        $described = $this->profiles->describe(array_map(strval(...), array_keys($standings)));
-        $visible = array_flip(array_map(
-            strtolower(...),
-            $this->access->visibleAmong(array_values(array_map(static fn (array $one): PublicProfileDTO => $one['profile'], $described)), $viewer),
-        ));
-
         $named = [];
 
-        foreach ($described as $userId => $one) {
-            $name = $one['profile']->shownPublicName();
-
-            if ($name !== null && isset($visible[$userId], $standings[$userId])) {
+        foreach ($this->profiles->visibleTo(array_map(strval(...), array_keys($standings)), $viewer) as $userId => $profile) {
+            if ($profile->publicName !== null && isset($standings[$userId])) {
                 $named[$userId] = [
-                    'publicName' => $name,
-                    'handle' => $one['profile']->handle,
-                    'avatarPublicId' => $one['avatarPublicId'],
+                    'publicName' => $profile->publicName,
+                    'handle' => $profile->handle,
+                    'avatarPublicId' => $profile->avatarPublicId,
                 ];
             }
         }
@@ -212,7 +201,7 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
      * Why the viewer is not listed, from their own choices, name and points only; null (nothing
      * said) when any of it cannot be read, never a misleading «no points».
      */
-    private function statusOf(string $viewerId, PointsPeriod $period): ?LeaderboardViewerStatus
+    private function statusOf(Authenticatable $viewer, string $viewerId, PointsPeriod $period): ?LeaderboardViewerStatus
     {
         try {
             $choices = $this->preferences->find($viewerId);
@@ -229,9 +218,10 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
                 return LeaderboardViewerStatus::NoPoints;
             }
 
-            $profile = $this->profiles->describe([$viewerId])[$viewerId]['profile'] ?? null;
+            // The owner always sees their own profile, with a null name while they have none
+            $profile = $this->profiles->visibleTo([$viewerId], $viewer)[$viewerId] ?? null;
 
-            if ($profile === null || $profile->shownPublicName() === null) {
+            if ($profile === null || $profile->publicName === null) {
                 return LeaderboardViewerStatus::NoPublicName;
             }
         } catch (Throwable) {

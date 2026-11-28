@@ -6,6 +6,7 @@ namespace Modules\Achievements\Tests\Feature\Leaderboard;
 
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
+use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Application\Services\EmailVerificationPolicyInterface;
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Events\UserAnonymized;
@@ -33,6 +34,7 @@ use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Profiles\FakeVisibleProfiles;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -123,6 +125,41 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
                 ->where('pagination.total', 2)
                 ->where('viewer.entry', null)
                 ->where('viewer.status', 'no_points'));
+    }
+
+    public function test_who_is_listed_and_how_comes_from_the_cores_visible_profiles(): void
+    {
+        $viewer = $this->person('Vera');
+        $shown = $this->scored('Pública', 'public', [$this->thirty]);
+        $this->scored('Socia', 'members', [$this->ten]);
+        $profiles = new FakeVisibleProfiles([
+            FakeVisibleProfiles::profile((string) $shown->id, 'la-publica', 'Pública según el core'),
+        ]);
+        $this->app->instance(VisibleProfilesInterface::class, $profiles);
+
+        $this->actingAs($viewer)->get('/logros/clasificacion')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('entries', 1)
+                ->where('entries.0.publicName', 'Pública según el core')
+                ->where('entries.0.profileUrl', '/miembros/la-publica'));
+
+        $this->assertNotSame([], $profiles->calls);
+        $this->assertTrue(array_all($profiles->calls, static fn (array $call): bool => $call['viewer']?->getAuthIdentifier() === $viewer->id));
+    }
+
+    public function test_a_viewer_whose_own_profile_has_no_public_name_is_told_so(): void
+    {
+        $viewer = $this->scored('Vera', 'members', [$this->thirty]);
+        $this->app->instance(VisibleProfilesInterface::class, new FakeVisibleProfiles([
+            FakeVisibleProfiles::profile((string) $viewer->id, 'vera', null),
+        ]));
+
+        $this->actingAs($viewer)->get('/logros/clasificacion')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('entries', 0)
+                ->where('viewer.status', 'no_public_name'));
     }
 
     public function test_an_association_member_also_sees_association_profiles(): void

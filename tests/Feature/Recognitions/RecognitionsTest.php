@@ -8,6 +8,7 @@ use App\Application\Activity\DTOs\ActivityFactDTO;
 use App\Application\Activity\Services\ActivityReaderInterface;
 use App\Application\Profiles\DTOs\ResolvedProfileDTO;
 use App\Application\Profiles\DTOs\ResolvedProfileSectionDTO;
+use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -32,6 +33,7 @@ use Modules\Achievements\Tests\Support\FailingFactsReader;
 use Modules\Achievements\Tests\Support\ScriptedActivitySource;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Profiles\FakeVisibleProfiles;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -115,6 +117,22 @@ final class RecognitionsTest extends ModuleTestCase
 
         $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->person('Marta'))));
         $this->assertSame(0, $this->recognitionCount());
+    }
+
+    public function test_who_is_offered_and_how_comes_from_the_cores_visible_profiles(): void
+    {
+        $marta = $this->person('Marta');
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob, $marta);
+        $profiles = new FakeVisibleProfiles([FakeVisibleProfiles::profile((string) $marta->id, 'marta-del-core', 'Marta del core')]);
+        $this->app->instance(VisibleProfilesInterface::class, $profiles);
+
+        $people = $this->recognitions()->openSubjects($this->ana)[0]->people;
+
+        $this->assertSame(['Marta del core'], array_map(static fn (RecognisablePersonDTO $person): string => $person->publicName, $people));
+        $this->assertSame('/miembros/marta-del-core', $people[0]->profileUrl);
+        $this->assertSame($this->ana->id, $profiles->calls[0]['viewer']?->getAuthIdentifier());
+        $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob)));
+        $this->assertSame(GiveRecognitionOutcome::Given, $this->give($this->ana, 'mesa-1', 'marta-del-core'));
     }
 
     public function test_a_profile_only_for_association_members_is_not_offered_to_whoever_is_not_one(): void
