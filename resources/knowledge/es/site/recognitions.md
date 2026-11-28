@@ -16,7 +16,7 @@ En **Logros**, con la sesión iniciada, pulsa **Reconocimientos**. Salen tus par
 
 A cada persona le das uno por partida, y nunca a ti. Después de jugar te puede llegar un aviso que te lo recuerda, como mucho uno al día.
 
-Cuentan quienes jugaron la partida o la campaña con su cuenta y la plaza confirmada (no en lista de espera, pendientes ni de baja) y quienes la dirigieron. Quien solo creó la mesa, sin jugarla ni dirigirla, no sale en la lista ni puede dar reconocimientos por ella. Tampoco sale quien jugó sin estar apuntado con su cuenta.
+Cuentan quienes jugaron con su cuenta y la plaza confirmada (no en lista de espera, pendientes, de baja ni como no presentados) y quienes la dirigieron con su cuenta, si la dirección se muestra con su nombre. En una campaña cuentan quienes están en su lista de jugadores y quien la dirige. Quien solo creó la mesa o la campaña, sin jugarla ni dirigirla, no sale en la lista ni puede dar reconocimientos por ella. Tampoco sale quien jugó sin estar apuntado con su cuenta.
 
 No salen los torneos, ni quien ha ocultado sus logros, ni quien no tiene nombre público, ni nadie cuyo perfil no puedas ver.
 
@@ -33,7 +33,7 @@ Si ocultas tus logros en tu perfil, tampoco se ven tus reconocimientos, y nadie 
 
 En **Reconocimientos**, junto a cada uno que has recibido, pulsa **Quitar**. Desaparece para siempre y deja de contar.
 
-Un reconocimiento también desaparece solo si quien lo dio o quien lo recibió ya no consta en esa partida, por ejemplo porque se quitó de la mesa o porque la mesa se hizo privada.
+Un reconocimiento también desaparece solo si quien lo dio o quien lo recibió ya no consta en esa partida como jugador o en la dirección, por ejemplo porque se quitó de la mesa (aunque siga constando como quien la creó) o porque la mesa se hizo privada.
 
 ## Logros por reconocimientos
 

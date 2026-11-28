@@ -60,7 +60,7 @@ interface RecognitionRepositoryInterface
 
     /**
      * Deletes the recognitions of a subject given or received by somebody not among `$userIds` (the
-     * people with a fact in it now). Returns the ids that went.
+     * people who play or direct it now, #43). Returns the ids that went.
      *
      * @param  list<string>  $userIds
      * @return list<string>

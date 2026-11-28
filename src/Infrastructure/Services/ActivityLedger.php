@@ -16,6 +16,7 @@ use Modules\Achievements\Application\DTOs\SubjectRefreshDTO;
 use Modules\Achievements\Application\Enums\RecalculationOutcome;
 use Modules\Achievements\Application\Services\ActivityLedgerInterface;
 use Modules\Achievements\Domain\Events\AchievementFactsChanged;
+use Modules\Achievements\Domain\Recognitions\RecognitionWindow;
 use Modules\Achievements\Domain\Repositories\AchievementFactRepositoryInterface;
 use Modules\Achievements\Domain\Repositories\RecognitionRepositoryInterface;
 use Modules\Achievements\Domain\ValueObjects\FactAttribute;
@@ -103,8 +104,9 @@ final class ActivityLedger implements ActivityLedgerInterface
             $replacement = $this->facts->replaceSubject($type, $subjectId, $kind, $facts);
 
             // A recognition says both people took part: once either is gone from it (made private,
-            // removed, the subject gone), it goes too, in the same transaction
-            $this->recognitionNotices->forget($this->recognitions->keepOnlyParticipants($type, $subjectId, $replacement->userIdsAfter));
+            // removed, left only as whoever created it, the subject gone), it goes too, in the same
+            // transaction
+            $this->recognitionNotices->forget($this->recognitions->keepOnlyParticipants($type, $subjectId, $this->recognitionParticipants($facts, $replacement->userIdsAfter)));
 
             return new SubjectRefreshDTO(ActivityReadOutcome::Read, $replacement);
         };
@@ -250,6 +252,30 @@ final class ActivityLedger implements ActivityLedgerInterface
             ),
             placement: $fact->placement,
         ), $facts);
+    }
+
+    /**
+     * Who played or directed the subject (#43), among the accounts the ledger kept for it (anonymized
+     * accounts are never kept): only they may have given or received a recognition for it.
+     *
+     * @param  list<RecordedFact>  $facts
+     * @param  list<string>  $kept
+     * @return list<string> in lower case
+     */
+    private function recognitionParticipants(array $facts, array $kept): array
+    {
+        $kept = array_flip(array_map(strtolower(...), $kept));
+        $participants = [];
+
+        foreach ($facts as $fact) {
+            $userId = strtolower($fact->userId);
+
+            if (RecognitionWindow::recognisesRole($fact->role) && isset($kept[$userId])) {
+                $participants[$userId] = true;
+            }
+        }
+
+        return array_map(strval(...), array_keys($participants));
     }
 
     private function kindOf(string $type): ?string
