@@ -132,9 +132,10 @@ final readonly class AchievementEvaluator implements AchievementEvaluatorInterfa
         }
 
         $kinds = $this->kinds($evaluable);
-        // Community rules count other people, never the person's own facts: those are read only for
-        // the rules that measure them (the nightly batch reads none)
-        $needsFacts = array_any($evaluable, static fn (array $entry): bool => ! $entry[1]->isCommunity());
+        // Community rules count other people and recognition rules what was received, never the
+        // person's own facts: those are read only for the rules that measure them (the nightly batch
+        // and the recognitions' own walk read none)
+        $needsFacts = array_any($evaluable, static fn (array $entry): bool => $entry[1]->metric->readsOwnFacts());
         $now = DateTimeImmutable::createFromInterface(Date::now());
         $zone = $this->time->displayTimezone();
         $cut = RecognitionCut::at($now, $zone);

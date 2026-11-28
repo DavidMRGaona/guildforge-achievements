@@ -11,10 +11,12 @@ use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\Achievements\Application\DTOs\AchievementsSettings;
+use Modules\Achievements\Application\DTOs\GrantedAchievementDTO;
 use Modules\Achievements\Application\Enums\AchievementStatus;
 use Modules\Achievements\Application\Services\AchievementEvaluatorInterface;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Application\Services\AchievementStatusRule;
+use Modules\Achievements\Domain\Repositories\AchievementFactRepositoryInterface;
 use Modules\Achievements\Domain\Repositories\AchievementRepositoryInterface;
 use Modules\Achievements\Domain\Rules\AchievementRule;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
@@ -23,6 +25,7 @@ use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\RecordingSubjectLocks;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Time\UsesUtcStorage;
@@ -97,6 +100,26 @@ final class RecognitionAchievementsTest extends ModuleTestCase
         $this->assertTrue($this->holds($this->bob, $achievement->id));
         // Counted on the 1st, so it is news then, not a month-old grant
         $this->assertFalse($result->granted[0]->silent);
+    }
+
+    public function test_the_recognitions_pass_reads_no_facts(): void
+    {
+        $achievement = $this->achievement(AchievementRule::recognitions(1)?->toArray() ?? [], ['name' => 'Primer reconocimiento']);
+        $this->travelTo(new DateTimeImmutable('2027-01-02 12:00:00', new DateTimeZone('UTC')));
+        $ledger = new RecordingSubjectLocks($this->app->make(AchievementFactRepositoryInterface::class));
+        $this->app->instance(AchievementFactRepositoryInterface::class, $ledger);
+
+        // The walk over everybody, before anything is granted, finds Bob as it did when it read facts
+        $everybody = $this->evaluator()->evaluateEverybody([$achievement->id], silent: false, dryRun: true);
+        $this->assertSame([[(string) $this->bob->id, $achievement->id]], array_map(
+            static fn (GrantedAchievementDTO $one): array => [$one->userId, $one->achievementId],
+            $everybody->granted,
+        ));
+
+        $this->evaluator()->evaluate([(string) $this->bob->id], silent: false);
+
+        $this->assertTrue($this->holds($this->bob, $achievement->id));
+        $this->assertSame([], $ledger->factReads);
     }
 
     public function test_a_type_counts_only_its_own(): void

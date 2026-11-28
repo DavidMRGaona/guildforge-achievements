@@ -48,6 +48,15 @@ enum MetricType: string
     }
 
     /**
+     * Measured over the person's own facts of the ledger: the evaluator reads them only for these.
+     * Community metrics count other people's, and recognitions come from no activity at all (#40).
+     */
+    public function readsOwnFacts(): bool
+    {
+        return ! $this->isCommunity() && $this !== self::Recognitions;
+    }
+
+    /**
      * Evaluated only by the nightly batch, never when facts change nor by any other evaluation: a
      * mentor is decided once the newcomer's first game is old enough, and its grant must never fall
      * close to that game (MentorRule).

@@ -274,11 +274,11 @@ final readonly class AchievementRule
 
     /**
      * Measured over instants that come from outside the person's facts: the people met (community
-     * rules) or the recognitions received.
+     * rules) or the recognitions received. Always the opposite of MetricType::readsOwnFacts().
      */
     public function countsInstants(): bool
     {
-        return $this->isCommunity() || $this->metric === MetricType::Recognitions;
+        return ! $this->metric->readsOwnFacts();
     }
 
     /**
