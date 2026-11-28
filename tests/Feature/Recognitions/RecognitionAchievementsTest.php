@@ -11,6 +11,7 @@ use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Modules\Achievements\Application\DTOs\AchievementsSettings;
+use Modules\Achievements\Application\DTOs\GrantedAchievementDTO;
 use Modules\Achievements\Application\Enums\AchievementStatus;
 use Modules\Achievements\Application\Services\AchievementEvaluatorInterface;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
@@ -108,8 +109,14 @@ final class RecognitionAchievementsTest extends ModuleTestCase
         $ledger = new RecordingSubjectLocks($this->app->make(AchievementFactRepositoryInterface::class));
         $this->app->instance(AchievementFactRepositoryInterface::class, $ledger);
 
+        // The walk over everybody, before anything is granted, finds Bob as it did when it read facts
+        $everybody = $this->evaluator()->evaluateEverybody([$achievement->id], silent: false, dryRun: true);
+        $this->assertSame([[(string) $this->bob->id, $achievement->id]], array_map(
+            static fn (GrantedAchievementDTO $one): array => [$one->userId, $one->achievementId],
+            $everybody->granted,
+        ));
+
         $this->evaluator()->evaluate([(string) $this->bob->id], silent: false);
-        $this->evaluator()->evaluateEverybody([$achievement->id], silent: false);
 
         $this->assertTrue($this->holds($this->bob, $achievement->id));
         $this->assertSame([], $ledger->factReads);
