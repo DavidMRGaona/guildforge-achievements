@@ -74,6 +74,17 @@ trait BuildsAchievements
     }
 
     /**
+     * Marks an account as a bot (core ≥ 3.94): the global scope hides it from Eloquent, so only raw
+     * joins on `users` can still meet it.
+     */
+    protected function turnIntoBot(UserModel|string $user): void
+    {
+        $id = strtolower($user instanceof UserModel ? (string) $user->id : $user);
+
+        DB::table('users')->where('id', $id)->update(['bot_key' => 'achievements.bot-'.substr(md5($id), 0, 12)]);
+    }
+
+    /**
      * @param  list<RecordedFact>  $facts
      */
     protected function ledgerSubject(string $sourceType, string $subjectId, string $kind, array $facts): void

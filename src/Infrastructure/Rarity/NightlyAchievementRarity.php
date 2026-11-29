@@ -166,7 +166,9 @@ final class NightlyAchievementRarity implements AchievementRarityInterface
             ->join('users', 'users.id', '=', 'achievements_facts.user_id')
             ->where('achievements_facts.occurred_at', '>=', $since)
             ->whereNull('users.deleted_at')
-            ->whereNull('users.anonymized_at');
+            ->whereNull('users.anonymized_at')
+            // Bots are not people: counted here they would change every share
+            ->whereNull('users.bot_key');
     }
 
     private function warn(string $reason, Throwable $exception): void

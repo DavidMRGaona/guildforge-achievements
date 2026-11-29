@@ -209,10 +209,11 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
         $facts = [];
 
         // Uses the index on (occurred_at, user_id). Anonymized or deleted for good: never counted,
-        // even before the ledger forgets them (the same join as firstMeetings())
+        // even before the ledger forgets them (the same join as firstMeetings()); bots are not people
         $query = $this->db->table(self::TABLE)
             ->join('users', 'users.id', '=', self::TABLE.'.user_id')
             ->whereNull('users.anonymized_at')
+            ->whereNull('users.bot_key')
             ->where(self::TABLE.'.occurred_at', '>=', $from->setTimezone($zone)->format(self::STORAGE_FORMAT))
             ->where(self::TABLE.'.occurred_at', '<', $until->setTimezone($zone)->format(self::STORAGE_FORMAT))
             ->where(self::TABLE.'.kind', $kind)
@@ -278,9 +279,11 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
                         ->on('others.subject_id', '=', 'mine.subject_id')
                         ->on('others.user_id', '<>', 'mine.user_id');
                 })
-                // Anonymized or deleted for good: never counted, even before the ledger forgets them
+                // Anonymized or deleted for good: never counted, even before the ledger forgets them;
+                // bots are not people
                 ->join('users', 'users.id', '=', 'others.user_id')
                 ->whereNull('users.anonymized_at')
+                ->whereNull('users.bot_key')
                 ->whereIn('mine.user_id', $chunk)
                 ->where('mine.kind', $kind)
                 ->when($role !== null, static fn (Builder $query): Builder => $query->where('mine.role', $role))
@@ -433,9 +436,11 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
         foreach ($bySource as $sourceType => $ids) {
             foreach (array_chunk(array_map(strval(...), array_keys($ids)), 500) as $chunk) {
                 $rows = $this->table()
-                    // Anonymized or deleted for good: nobody's mentor, even before the ledger forgets them
+                    // Anonymized or deleted for good: nobody's mentor, even before the ledger forgets them;
+                    // nor is a bot
                     ->join('users', 'users.id', '=', self::TABLE.'.user_id')
                     ->whereNull('users.anonymized_at')
+                    ->whereNull('users.bot_key')
                     ->where(self::TABLE.'.source_type', $sourceType)
                     ->whereIn(self::TABLE.'.subject_id', $chunk)
                     ->whereIn(self::TABLE.'.role', [$hostRole, $creatorRole])

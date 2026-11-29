@@ -101,6 +101,22 @@ final class AchievementRarityTest extends ModuleTestCase
         $this->assertSame(0.0, $rarity->shareOf($achievement));
     }
 
+    public function test_bots_never_count_among_active_people_nor_hold(): void
+    {
+        $achievement = (string) $this->achievement($this->countRule())->id;
+        $active = $this->person('Ana');
+        $this->factAt($active, '2026-10-01 18:00:00');
+        $bot = UserModel::factory()->create();
+        $this->factAt($bot, '2026-10-01 18:00:00');
+        $this->grantAt($bot, $achievement);
+        $this->turnIntoBot($bot);
+
+        $rarity = app(AchievementRarityInterface::class)->refresh();
+
+        $this->assertSame(1, $rarity->activePeople);
+        $this->assertSame(0.0, $rarity->shareOf($achievement));
+    }
+
     public function test_with_nobody_active_there_is_no_rarity(): void
     {
         $achievement = (string) $this->achievement($this->countRule())->id;

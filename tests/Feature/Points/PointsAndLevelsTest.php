@@ -215,6 +215,20 @@ final class PointsAndLevelsTest extends ModuleTestCase
         $this->assertNull($repository->earliestSeasonKey());
     }
 
+    public function test_bots_never_count_nor_offer_a_year(): void
+    {
+        $bot = UserModel::factory()->create();
+        $this->grantAt($bot, (string) $this->twenty->id, '2019-05-01 10:00:00', '2018');
+        $this->turnIntoBot($bot);
+        $repository = app(AchievementPointsRepositoryInterface::class);
+
+        $everyone = $repository->everyone(PointsPeriod::allTime());
+
+        $this->assertSame([strtolower((string) $this->ana->id)], array_keys($everyone));
+        $this->assertSame('2025-03-01 10:00:00', $repository->firstGrantedAt()?->format('Y-m-d H:i:s'));
+        $this->assertNull($repository->earliestSeasonKey());
+    }
+
     public function test_the_section_saves_what_is_shown_and_the_leaderboard_choice_together(): void
     {
         $real = app(AchievementPreferencesRepositoryInterface::class);
