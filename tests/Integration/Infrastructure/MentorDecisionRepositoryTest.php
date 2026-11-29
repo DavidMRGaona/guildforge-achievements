@@ -63,6 +63,14 @@ final class MentorDecisionRepositoryTest extends ModuleTestCase
         $this->assertSame([self::LUIS], $this->repository()->undecidedNewcomers('game_session', 'player', null, 10));
     }
 
+    public function test_bots_are_never_listed(): void
+    {
+        $this->ledgerSubject(self::SESSIONS, 's1', 'game_session', [$this->recordedFact(self::LUIS), $this->recordedFact(self::MARTA)]);
+        $this->turnIntoBot(self::MARTA);
+
+        $this->assertSame([self::LUIS], $this->repository()->undecidedNewcomers('game_session', 'player', null, 10));
+    }
+
     public function test_a_decision_is_written_once_and_never_replaced(): void
     {
         $when = new DateTimeImmutable('2026-03-28 18:00:00');
@@ -118,6 +126,17 @@ final class MentorDecisionRepositoryTest extends ModuleTestCase
         UserModel::withTrashed()->findOrFail(self::MARTA)->forceDelete();
 
         $this->assertSame([], $this->repository()->welcomed([self::ANA]));
+    }
+
+    public function test_a_newcomer_turned_into_a_bot_never_counts(): void
+    {
+        $when = new DateTimeImmutable('2026-03-28 18:00:00');
+        $this->repository()->record([new MentorDecision(self::LUIS, self::ANA, $when), new MentorDecision(self::MARTA, self::ANA, $when)]);
+        $this->turnIntoBot(self::MARTA);
+
+        $welcomed = $this->repository()->welcomed([self::ANA]);
+
+        $this->assertCount(1, $welcomed[self::ANA]);
     }
 
     public function test_forgetting_an_account_erases_it_as_newcomer_and_empties_it_as_mentor(): void

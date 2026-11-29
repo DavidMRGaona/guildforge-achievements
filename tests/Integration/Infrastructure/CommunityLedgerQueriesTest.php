@@ -10,6 +10,7 @@ use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Achievements\Domain\Entities\AchievementFact;
 use Modules\Achievements\Domain\Repositories\AchievementFactRepositoryInterface;
 use Modules\Achievements\Domain\ValueObjects\RecordedFact;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
@@ -82,6 +83,26 @@ final class CommunityLedgerQueriesTest extends ModuleTestCase
         $meetings = $this->repository()->firstMeetings([self::ANA], 'game_session', 'director', 'player');
 
         $this->assertCount(2, $meetings[self::ANA]);
+    }
+
+    public function test_bots_never_count_as_people_met(): void
+    {
+        $this->ledgerSession('s1', '2026-01-10 18:00:00', director: [self::ANA], players: [self::LUIS, self::MARTA]);
+        $this->turnIntoBot(self::MARTA);
+
+        $meetings = $this->repository()->firstMeetings([self::ANA], 'game_session', 'director', 'player');
+
+        $this->assertCount(1, $meetings[self::ANA]);
+    }
+
+    public function test_facts_of_bots_are_never_read_by_kind_between_two_instants(): void
+    {
+        $this->ledgerSession('s1', '2026-01-10 18:00:00', director: [self::ANA], players: [self::LUIS, self::MARTA]);
+        $this->turnIntoBot(self::MARTA);
+
+        $facts = $this->repository()->forKindBetween('game_session', new DateTimeImmutable('2026-01-01 00:00:00'), new DateTimeImmutable('2026-02-01 00:00:00'));
+
+        $this->assertSame([self::ANA, self::LUIS], array_map(static fn (AchievementFact $fact): string => $fact->userId, $facts));
     }
 
     public function test_accounts_deleted_for_good_never_count(): void
@@ -160,6 +181,17 @@ final class CommunityLedgerQueriesTest extends ModuleTestCase
         $this->ledgerSession('s1', '2026-01-10 18:00:00', director: [self::ANA, self::MARTA], players: [self::LUIS], creators: [self::MARTA]);
         // Anonymized, before its listener drops its facts from the ledger
         UserModel::query()->whereKey(self::MARTA)->update(['anonymized_at' => now()]);
+
+        $first = $this->repository()->firstFacts([self::LUIS], 'game_session', 'player', 'director', 'creator');
+
+        $this->assertSame([self::ANA], $first[self::LUIS]->subjects[0]->directors);
+        $this->assertSame([], $first[self::LUIS]->subjects[0]->creators);
+    }
+
+    public function test_bot_directors_and_creators_are_left_out_of_a_first_fact(): void
+    {
+        $this->ledgerSession('s1', '2026-01-10 18:00:00', director: [self::ANA, self::MARTA], players: [self::LUIS], creators: [self::MARTA]);
+        $this->turnIntoBot(self::MARTA);
 
         $first = $this->repository()->firstFacts([self::LUIS], 'game_session', 'player', 'director', 'creator');
 

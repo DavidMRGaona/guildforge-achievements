@@ -43,6 +43,7 @@ final readonly class EloquentMentorDecisionRepository implements MentorDecisionR
                     $join->on('decision.newcomer_id', '=', 'fact.user_id');
                 })
                 ->whereNull('users.anonymized_at')
+                ->whereNull('users.bot_key')
                 ->whereNull('decision.newcomer_id')
                 ->where('fact.kind', $kind)
                 ->where('fact.role', $role)
@@ -106,9 +107,11 @@ final readonly class EloquentMentorDecisionRepository implements MentorDecisionR
 
         foreach (array_chunk(array_values(array_unique(array_map(strtolower(...), $mentorIds))), 500) as $chunk) {
             $rows = $this->db->table(self::TABLE.' as decision')
-                // Anonymized or deleted for good: never counted, even before the listener erases them
+                // Anonymized or deleted for good: never counted, even before the listener erases them;
+                // bots are not people
                 ->join('users', 'users.id', '=', 'decision.newcomer_id')
                 ->whereNull('users.anonymized_at')
+                ->whereNull('users.bot_key')
                 ->whereIn('decision.mentor_id', $chunk)
                 ->get(['decision.mentor_id', 'decision.decided_at']);
 

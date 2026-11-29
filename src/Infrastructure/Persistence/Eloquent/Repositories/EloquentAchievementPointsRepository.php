@@ -85,14 +85,16 @@ final readonly class EloquentAchievementPointsRepository implements AchievementP
     }
 
     /**
-     * Only grants of accounts that still exist and are neither deactivated nor anonymized.
+     * Only grants of accounts that still exist, are neither deactivated nor anonymized, and are people
+     * (never bots).
      */
     private function ofLiveAccounts(Builder $grants): Builder
     {
         return $grants
             ->join('users', 'users.id', '=', 'achievements_grants.user_id')
             ->whereNull('users.deleted_at')
-            ->whereNull('users.anonymized_at');
+            ->whereNull('users.anonymized_at')
+            ->whereNull('users.bot_key');
     }
 
     /**
