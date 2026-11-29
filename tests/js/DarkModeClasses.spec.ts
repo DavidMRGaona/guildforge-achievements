@@ -14,11 +14,16 @@ import { describe, expect, it } from 'vitest';
  * variants, `dark:`, `hover:`, `focus:`, `sm:`, `aria-[…]:`, `group-hover/x:`, `*:`…, or several
  * variants), every one of them is written through the variables (`text-(--color-primary-800)
  * dark:text-(--color-primary-100)`, `text-(color:--x)`, `text-[var(--x)]`,
- * `text-[--theme(--color-red-700)]`): the core never ships those classes, so they all live in
- * the module's layer and the one that should win does. The keywords `current`, `transparent` and
- * `inherit` are colours too; no variable holds them, so they are written as arbitrary values
- * (`border-[transparent]`, `text-[currentColor]`, `bg-[inherit]`), which the core never ships
- * either. A single colour class of a property has nothing of the module's to beat and is free.
+ * `text-[--theme(--color-red-700)]`) or as an arbitrary value: the core never ships those
+ * classes, so they all live in the module's layer and the one that should win does. The keywords
+ * `current`, `transparent` and `inherit` are colours too; no variable holds them, so they are
+ * written as arbitrary values (`border-[transparent]`, `text-[currentColor]`, `bg-[inherit]`).
+ * A single colour class of a property has nothing of the module's to beat and is free.
+ *
+ * A class counts as a colour only when its value is one (COLOUR): a palette shade, a colour of
+ * the core's theme, a keyword, or a variable or arbitrary value of a colour type. Anything else
+ * (sizes, widths, offsets, positions, gradients, shadows, images) is not a colour, so a new kind
+ * of value never turns into a false alarm.
  *
  * Classes compete only on the same element: a variant that styles another one (a pseudo-element
  * such as `backdrop:` or `placeholder:`, the children with `*:` or `**:`, a descendant with
@@ -27,15 +32,23 @@ import { describe, expect, it } from 'vitest';
  * `[@supports(display:grid)]:`) styles the element itself.
  *
  * Every quoted string is a class list of its own. A double-quoted attribute that holds quoted
- * strings is a Vue binding: an array or an object (`:class="['x', 'y']"`, `:class="{ 'x': a }"`)
- * applies all of them at once, so its strings are read as one list, while each branch of a
- * ternary (`:class="a ? 'x' : 'y'"`) is a list of its own, with the strings outside the ternary.
+ * strings, on one line or over several as Prettier leaves it, is a Vue binding: an array or an
+ * object (`:class="['x', 'y']"`, `:class="{ 'x': a }"`) applies all of them at once, so its
+ * strings are read as one list, while each branch of a ternary (`:class="a ? 'x' : 'y'"`) is a
+ * list of its own, with the strings outside the ternary.
  *
- * Limits: a colour in one string and another of the same property in another source string (a
- * constant, a computed name, a template literal with `${…}` read whole) go unseen or are read
- * together; the rule is kept by hand there. Telling another element apart from the element itself
- * goes by the combinators after `&`, so an underscore inside an attribute value
- * (`[&[data-x=a_b]]:`) reads as a descendant. Brackets nest one level (`has-[[data-x]]:`).
+ * Limits, kept by hand:
+ * - a colour in one string and another of the same property in another source string (a
+ *   constant, a computed name) go unseen, and a template literal with `${…}` is read whole;
+ * - an object whose keys exclude each other (`{ 'text-a': x, 'text-b': !x }`) is read as one list,
+ *   so it is reported although they never apply together;
+ * - two ternaries in one array are each read with the strings outside them, never with the other
+ *   ternary's branches;
+ * - telling another element apart from the element itself goes by the combinators after `&`, so
+ *   an underscore inside an attribute value (`[&[data-x=a_b]]:`) or a `>` / `+` inside a
+ *   pseudo-class (`[&:has(>svg)]:`) reads as another element;
+ * - brackets nest one level (`has-[[data-x]]:`);
+ * - a colour of the theme that is not in THEME_COLOUR is not seen until it is added.
  */
 
 /** Every component and script of the module, as text */
@@ -45,8 +58,13 @@ const SOURCES = import.meta.glob<string>('../../resources/js/**/*.{vue,ts}', {
     eager: true,
 });
 
+/**
+ * The properties a colour utility sets. `ring-offset-…` is a property of its own, apart from
+ * `ring-…`; a border side (`border-t-…`, `border-x-…`, `border-s-…`) counts as `border`, since
+ * `border-…` sets that side too
+ */
 const COLOUR_PROPERTY =
-    'bg|text|border|ring|fill|stroke|divide|outline|from|to|via|decoration|placeholder|caret|accent';
+    'ring-offset|border-[xytrblse]|bg|text|border|ring|fill|stroke|divide|outline|from|to|via|decoration|placeholder|caret|accent';
 
 /**
  * One variant and its colon: a name (`dark`, `group-hover`, `@md`), a name with an arbitrary
@@ -64,28 +82,42 @@ const VARIANT = String.raw`(?:\*{1,2}|[a-z0-9@-]+(?:\[(?:[^\[\]\s]|\[[^\[\]\s]*\
 const OTHER_ELEMENT =
     /^(?:before|after|backdrop|placeholder|file|marker|selection|first-letter|first-line|details-content|\*{1,2}|\[.*(?:&.*[_>+~]|::).*\])$/;
 
-/** A utility, with its variants, that sets one of those properties */
+/** A utility of one of those properties, with its variants */
 const UTILITY = new RegExp(
     `(?<![\\w(\\-\\[/*:\\]])((?:${VARIANT})*)(${COLOUR_PROPERTY})-([^\\s'"\`]+)`,
     'g'
 );
 
-/**
- * Values of those prefixes that are not colours: sizes (with a line height too, `text-sm/6`,
- * `text-[13px]/5`), widths, alignment, positions, repeats, styles, `border-spacing-…`,
- * `text-shadow-…`, and values whose type hint is not a colour (`text-(length:--x)`,
- * `bg-[image:var(--x)]`)
- */
-const NOT_A_COLOUR =
-    /^(?:(?:xs|sm|base|lg|\d?xl|\[\d[^\]]*\])\/\S+|top|bottom|(?:top|bottom)-(?:left|right)|(?:left|right)-(?:top|bottom)|repeat-[a-z]+|wavy|from-font|spacing-.+|shadow(?:-.*)?|xs|sm|base|lg|xl|\d?xl|left|right|center|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty|\d+(?:\.\d+)?|[xytrbl]|[xytrbl]-\d+|[xytrbl]-0|s|e|s-\d+|e-\d+|solid|dashed|dotted|double|none|hidden|collapse|separate|inset|offset-\d+|offset-[a-z]+|cover|contain|auto|fixed|local|scroll|repeat|no-repeat|clip-[a-z]+|origin-[a-z]+|gradient-to-[a-z]+|linear-[a-z0-9-]+|underline|overline|line-through|no-underline|\d+%|\[\d[^\]]*\]|[([](?!color:)[a-z-]+:.*)$/;
+/** Palettes with shades: the core's own and Tailwind's */
+const PALETTE =
+    'primary|accent|neutral|slate|gray|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 
 /**
- * The forms the core never ships: a variable (`(--x)`, `(color:--x)`, `[var(--x)]`,
- * `[color:var(--x)]`), the palette with a fallback (`[--theme(…)]`), or a keyword as an arbitrary
- * value (`[transparent]`, `[currentColor]`, `[inherit]`); an opacity modifier may follow
+ * The colour names of the core's theme without a shade: its `@theme` tokens (`bg-surface`,
+ * `text-base-primary`) and the classes it writes by hand for the page (`border-default`,
+ * `text-primary`, `bg-success-light`), in resources/css/app.css of the core
  */
-const THROUGH_VARIABLE =
-    /^(?:\((?:color:)?--|\[(?:color:)?var\(--|\[--theme\(|\[(?:transparent|currentColor|inherit)\](?:\/|$))/;
+const THEME_COLOUR =
+    'page|surface|muted|elevated|tooltip|base-primary|base-secondary|base-muted|base-inverted|default|strong|primary|primary-light|primary-dark|primary-hover|primary-light-hover|primary-link|secondary|secondary-light|secondary-hover|(?:success|error|warning|info)(?:-bg|-light)?|depth|depth-strong|focus-ring|focus-ring-offset|calendar-primary|ring-tooltip|text-(?:primary|secondary|muted|inverted|tooltip|tooltip-secondary)|bg-(?:page|surface|muted|elevated|tooltip)|border-strong';
+
+/** An opacity modifier: `/50`, `/[0.35]`, `/(--x)` */
+const OPACITY = String.raw`(?:\/(?:\d+|\[[^\]]+\]|\([^)]+\)))?`;
+
+/**
+ * What counts as a colour, and nothing else (a size, a width, a position, a gradient, a shadow,
+ * an image…): a palette shade, a colour of the theme, a keyword, or a variable or arbitrary value
+ * of a colour type: `(--x)`, `(color:--x)`, `[color:…]`, `[var(--x)]`, `[--theme(…)]`, `[#hex]`,
+ * `[rgb(…)]`, `[oklch(…)]`, `[currentColor]`…
+ */
+const COLOUR = new RegExp(
+    String.raw`^(?:(?:${PALETTE})-\d{2,3}|${THEME_COLOUR}|white|black|current|transparent|inherit|\((?:color:)?--[\w-]+\)|\[(?:color:[^\]]+|var\(--[\w-]+\)|--theme\([^\]]+\)|#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color|color-mix)\([^\]]+\)|currentColor|transparent|inherit)\])${OPACITY}$`
+);
+
+/**
+ * The forms the core never ships: a variable or an arbitrary value (`(--x)`, `(color:--x)`,
+ * `[var(--x)]`, `[--theme(…)]`, `[#hex]`, `[transparent]`…)
+ */
+const THROUGH_VARIABLE = /^[([]/;
 
 interface ColourUtility {
     token: string;
@@ -104,10 +136,10 @@ function variantsOf(prefix: string): string[] {
 
 function colourUtilities(literal: string): ColourUtility[] {
     return [...literal.matchAll(UTILITY)]
-        .filter((match) => !NOT_A_COLOUR.test(match[3] ?? ''))
+        .filter((match) => COLOUR.test(match[3] ?? ''))
         .map((match) => ({
             token: match[0],
-            property: match[2] ?? '',
+            property: (match[2] ?? '').startsWith('border') ? 'border' : (match[2] ?? ''),
             target: variantsOf(match[1] ?? '')
                 .filter((variant) => OTHER_ELEMENT.test(variant))
                 .join(':'),
@@ -116,7 +148,7 @@ function colourUtilities(literal: string): ColourUtility[] {
 }
 
 /** Every quoted string of a source: class attributes, bindings and class maps alike */
-const QUOTED = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/g;
+const QUOTED = /"[^"]*"|'[^'\n]*'|`[^`]*`/g;
 
 /** A double-quoted Vue binding that holds quoted strings: `:class="[…]"`, `"{…}"`, `"a ? 'x' : 'y'"` */
 function isBindingOfStrings(literal: string): boolean {
@@ -383,6 +415,114 @@ describe('colours set together with a variant', () => {
     it('leaves text shadows out of the text colour', () => {
         expect(coloursTheCoreCouldOverride("'text-shadow-lg text-base-primary'")).toEqual([]);
         expect(coloursTheCoreCouldOverride("'text-shadow-red-500 text-base-primary'")).toEqual([]);
+    });
+
+    it('reads an array binding over several lines as one list', () => {
+        const [list] = classLists(`:class="[
+                'rounded-full text-primary-800',
+                'dark:text-primary-100',
+            ]"`);
+
+        expect(coloursTheCoreCouldOverride(list ?? '')).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('reads an object binding over several lines as one list', () => {
+        const [list] = classLists(`:class="{
+                'text-primary-800': highlighted,
+                'dark:text-primary-100': highlighted,
+            }"`);
+
+        expect(coloursTheCoreCouldOverride(list ?? '')).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('recognises palette shades, with or without an opacity', () => {
+        expect(
+            colourUtilities(
+                "'text-primary-800 bg-accent-50/40 border-neutral-200 ring-sky-500/[0.3] fill-rose-950'"
+            ).map((colour) => colour.token)
+        ).toEqual([
+            'text-primary-800',
+            'bg-accent-50/40',
+            'border-neutral-200',
+            'ring-sky-500/[0.3]',
+            'fill-rose-950',
+        ]);
+    });
+
+    it("recognises the colours of the core's theme", () => {
+        expect(
+            colourUtilities(
+                "'bg-surface bg-muted text-base-primary text-base-muted border-default border-strong text-primary bg-success-bg text-error'"
+            )
+        ).toHaveLength(9);
+    });
+
+    it('recognises white, black and the keywords', () => {
+        expect(
+            colourUtilities("'bg-white text-black/60 fill-current border-transparent bg-inherit'")
+        ).toHaveLength(5);
+    });
+
+    it('recognises the variable and arbitrary colour forms', () => {
+        expect(
+            colourUtilities(
+                "'text-(--x) text-(color:--x) bg-[color:var(--x)] bg-[var(--x)] text-[--theme(--color-red-700)] bg-[#1e293b] text-[rgb(0_0_0)] border-[oklch(0.7_0.1_200)] text-[currentColor]'"
+            )
+        ).toHaveLength(9);
+    });
+
+    it('takes a border side as the border and the ring offset as a property of its own', () => {
+        expect(
+            coloursTheCoreCouldOverride("'border-t-primary-500 dark:border-(--color-primary-400)'")
+        ).toEqual(['border-t-primary-500']);
+        expect(
+            coloursTheCoreCouldOverride("'ring-primary-500 ring-offset-2 ring-offset-surface'")
+        ).toEqual([]);
+    });
+
+    it('leaves offsets and arbitrary widths out of the colours', () => {
+        expect(coloursTheCoreCouldOverride("'outline-offset-[3px] outline-primary-500'")).toEqual(
+            []
+        );
+        expect(coloursTheCoreCouldOverride("'border-l-[3px] border-default'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'border-[thin] border-default'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'divide-x-reverse divide-default'")).toEqual([]);
+    });
+
+    it('leaves the gradients of Tailwind 4 out of the colours', () => {
+        for (const gradient of [
+            'bg-radial',
+            'bg-radial-[at_25%_25%]',
+            'bg-conic-180',
+            'bg-linear-(--x)',
+            'bg-linear-[25deg,red_5%,yellow_60%]',
+        ]) {
+            expect(coloursTheCoreCouldOverride(`'${gradient} bg-surface'`)).toEqual([]);
+        }
+    });
+
+    it('leaves background sizes, positions, blends and images out of the colours', () => {
+        for (const background of [
+            'bg-size-[200px_100px]',
+            'bg-position-[center_top]',
+            'bg-blend-multiply',
+            'bg-[url(/hero.png)]',
+        ]) {
+            expect(coloursTheCoreCouldOverride(`'${background} bg-surface'`)).toEqual([]);
+        }
+    });
+
+    it('leaves arbitrary font sizes out of the colours', () => {
+        expect(
+            coloursTheCoreCouldOverride("'text-[clamp(1rem,2vw,1.5rem)] text-base-primary'")
+        ).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-[.875rem] text-base-primary'")).toEqual([]);
     });
 
     it('lets the variable forms, sizes and a single colour per property through', () => {
