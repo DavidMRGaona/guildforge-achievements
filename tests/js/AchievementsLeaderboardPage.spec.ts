@@ -94,6 +94,18 @@ describe('Achievements/Leaderboard', () => {
         expect(wrapper.find('[data-test="viewer"]').text()).toContain('has elegido no salir');
     });
 
+    it('tells a viewer without a profile so, never that they lack a public name', () => {
+        const wrapper = mount(Leaderboard, {
+            props: { ...base, entries: [entry()], viewer: { entry: null, status: 'no_profile' } },
+            global: { stubs },
+        });
+
+        const viewer = wrapper.find('[data-test="viewer"]').text();
+        expect(viewer).toContain('tu cuenta todavía no tiene perfil público');
+        expect(viewer).not.toContain('nombre público');
+        expect(viewer).not.toContain('Cambiarlo en tu perfil');
+    });
+
     it('shows nobody when it could not be worked out', () => {
         const wrapper = mount(Leaderboard, {
             props: {

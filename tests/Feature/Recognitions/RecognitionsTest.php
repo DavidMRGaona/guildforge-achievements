@@ -17,10 +17,12 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Achievements\Application\DTOs\RecognisablePersonDTO;
 use Modules\Achievements\Application\DTOs\RecognitionSubjectDTO;
 use Modules\Achievements\Application\Enums\GiveRecognitionOutcome;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 use Modules\Achievements\Application\Services\ActivityLedgerInterface;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\RecognitionTypeModel;
 use Modules\Achievements\Infrastructure\Profiles\RecognitionsProfileSection;
@@ -145,8 +147,14 @@ final class RecognitionsTest extends ModuleTestCase
         $profiles = new FakeVisibleProfiles()->failing();
         $this->app->instance(VisibleProfilesOrFailInterface::class, $profiles);
 
-        // Nobody can be told apart from somebody hidden: nobody is offered and nothing is given
-        $this->assertSame([], $this->recognitions()->openSubjects($this->ana));
+        // Nobody can be told apart from somebody hidden: nobody is offered, never an empty list
+        // that would read as «nobody to recognise», and nothing is given
+        try {
+            $this->recognitions()->openSubjects($this->ana);
+            $this->fail('An empty list would say there is nobody to recognise.');
+        } catch (RecognisablePeopleUnavailableException) {
+        }
+
         $this->assertSame(GiveRecognitionOutcome::Refused, $this->give($this->ana, 'mesa-2', $this->handleOf($this->bob)));
         $this->assertSame(1, $this->recognitionCount());
 
@@ -155,6 +163,53 @@ final class RecognitionsTest extends ModuleTestCase
         $this->assertSame(['Bob', null], [$given->personName, $given->personUrl]);
         $this->assertSame(['Ana', null], [$this->recognitions()->received($this->bob)[0]->personName, $this->recognitions()->received($this->bob)[0]->personUrl]);
         $this->assertNotContains('among', $profiles->methods);
+    }
+
+    public function test_the_page_says_it_cannot_show_whom_to_recognise_when_profiles_cannot_be_read(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+
+        $this->actingAs($this->ana)
+            ->get(route('achievements.recognitions'))
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('subjectsAvailable', true)
+                ->has('subjects', 1));
+
+        $this->app->instance(VisibleProfilesOrFailInterface::class, new FakeVisibleProfiles()->failing());
+        $this->app->forgetScopedInstances();
+
+        $this->actingAs($this->ana)
+            ->get(route('achievements.recognitions'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->where('subjectsAvailable', false)
+                ->has('subjects', 0));
+    }
+
+    public function test_the_other_side_of_ones_own_recognitions_is_named_without_a_profile_row(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob));
+        UserProfileModel::query()->where('user_id', $this->bob->id)->delete();
+
+        // The account's own public name, with no link to a profile there is none of
+        $given = $this->recognitions()->given($this->ana)[0];
+        $this->assertSame(['Bob', null], [$given->personName, $given->personUrl]);
+    }
+
+    public function test_names_whose_profiles_cannot_be_read_warn_what_happens_there(): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob));
+        $this->app->instance(VisibleProfilesOrFailInterface::class, new FakeVisibleProfiles()->failing());
+        $log = Log::spy();
+
+        $this->recognitions()->given($this->ana);
+
+        // One warning, and it is not the picker's «nobody is offered»: here the names stay
+        $log->shouldHaveReceived('warning')->once();
+        $log->shouldHaveReceived('warning')->withArgs(static fn (string $message, array $context): bool => ($context['reason'] ?? null) === 'recognitions_profile_links_unavailable'
+            && str_contains($message, 'without a link'));
     }
 
     public function test_a_profile_only_for_association_members_is_not_offered_to_whoever_is_not_one(): void

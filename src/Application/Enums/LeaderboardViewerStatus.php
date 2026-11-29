@@ -15,4 +15,6 @@ enum LeaderboardViewerStatus: string
     case Hidden = 'hidden';
     case OptedOut = 'opted_out';
     case NoPublicName = 'no_public_name';
+    /** The account has no profile row yet (core#740), so it has no public profile to be listed by */
+    case NoProfile = 'no_profile';
 }

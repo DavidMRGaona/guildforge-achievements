@@ -13,6 +13,7 @@ use App\Domain\Events\UserAnonymized;
 use App\Http\Middleware\EnsurePublicNameIsChosen;
 use App\Http\Middleware\ThrottleWhereListed;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
 use App\Infrastructure\Time\StorageTimezoneResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -180,6 +181,19 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
             ->assertInertia(fn (Assert $page): Assert => $page
                 ->has('entries', 0)
                 ->where('viewer.status', 'no_public_name'));
+    }
+
+    public function test_a_viewer_without_a_profile_row_is_told_so_never_that_they_have_no_public_name(): void
+    {
+        $viewer = $this->scored('Vera', 'members', [$this->thirty]);
+        UserProfileModel::query()->where('user_id', $viewer->id)->delete();
+
+        $this->actingAs($viewer)->get('/logros/clasificacion')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('entries', 0)
+                ->where('viewer.entry', null)
+                ->where('viewer.status', 'no_profile'));
     }
 
     public function test_an_association_member_also_sees_association_profiles(): void

@@ -17,6 +17,7 @@ use Modules\Achievements\Application\DTOs\RecognitionSubjectDTO;
 use Modules\Achievements\Application\DTOs\RecognitionTotalDTO;
 use Modules\Achievements\Application\DTOs\RecognitionTypeViewDTO;
 use Modules\Achievements\Application\Enums\GiveRecognitionOutcome;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Application\Services\RecognitionsInterface;
 use Modules\Achievements\Domain\Entities\AchievementFact;
@@ -146,7 +147,14 @@ final class Recognitions implements RecognitionsInterface
 
             $receiverId = null;
 
-            foreach ($this->people->among(array_map(strval(...), array_keys($participants['others'])), $giver) as $userId => $person) {
+            try {
+                $people = $this->people->among(array_map(strval(...), array_keys($participants['others'])), $giver);
+            } catch (RecognisablePeopleUnavailableException) {
+                // Nobody can be chosen while it is unknown whom the giver may see
+                return GiveRecognitionOutcome::Refused;
+            }
+
+            foreach ($people as $userId => $person) {
                 if ($person['handle'] === mb_strtolower(trim($receiverHandle))) {
                     $receiverId = (string) $userId;
                 }

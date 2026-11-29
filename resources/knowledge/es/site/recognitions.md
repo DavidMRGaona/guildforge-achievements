@@ -22,6 +22,8 @@ Cuentan quienes jugaron con su cuenta y la plaza confirmada (no en lista de espe
 
 No salen los torneos, ni quien ha ocultado sus logros, ni quien no tiene nombre público, ni nadie cuyo perfil no puedas ver.
 
+Si la página dice que ahora no puede mostrar a quién puedes reconocer, es un fallo pasajero: vuelve a probar más tarde. No se pierde nada, y la invitación para reconocer a alguien llega cuando se arregle, si aún estás a tiempo.
+
 ## Quién ve qué
 
 - **Quien recibe el reconocimiento** ve quién se lo dio, el tipo y el mes. No ve de qué partida: no hace falta, porque estuvo allí.

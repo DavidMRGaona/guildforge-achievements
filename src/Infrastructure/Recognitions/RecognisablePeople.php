@@ -10,6 +10,7 @@ use App\Domain\Profiles\Exceptions\VisibleProfilesUnavailableException;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Seo\CloudinaryImageUrlBuilder;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 use Modules\Achievements\Domain\Repositories\AchievementPreferencesRepositoryInterface;
 use Modules\Achievements\Infrastructure\Leaderboard\LeaderboardProfiles;
 use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
@@ -20,8 +21,9 @@ use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
  * stricter profiles go), with a public name, and not hiding their achievements. Never decided by
  * hand: the rule and what the profile shows are the core's.
  *
- * When the core cannot tell (core#871) it fails closed, warned once a day: nobody is offered (and
- * so nothing can be given), and one's own recognitions keep the other person's name but lose the
+ * When the core cannot tell (core#871) it fails closed, warned once a day with what happens in
+ * each place: among() throws, so nobody is offered (and nothing can be given) and the caller can
+ * say so instead of «nobody to recognise»; named() keeps the other person's name but drops the
  * link to their profile.
  */
 final readonly class RecognisablePeople
@@ -41,6 +43,8 @@ final readonly class RecognisablePeople
     /**
      * @param  list<string>  $userIds  account ids in lower case
      * @return array<string, array{handle: string, publicName: string, profileUrl: string, avatarUrl: string|null}>
+     *
+     * @throws RecognisablePeopleUnavailableException when the core cannot tell: never an emptier list
      */
     public function among(array $userIds, Authenticatable $viewer): array
     {
@@ -50,9 +54,14 @@ final readonly class RecognisablePeople
 
         $visible = $this->visibleTo($userIds, $viewer);
 
-        // Unknown: nobody, never somebody the viewer might not see
+        // Unknown: nobody, never somebody the viewer might not see, and never «nobody» either
         if ($visible === null) {
-            return [];
+            $this->warnings->warn('recognitions_profiles_unavailable', '[Achievements] The profiles of the people to recognise could not be read; nobody is offered.', [
+                'reason' => 'recognitions_profiles_unavailable',
+                'exception' => VisibleProfilesUnavailableException::class,
+            ]);
+
+            throw RecognisablePeopleUnavailableException::profilesUnreadable();
         }
 
         $people = [];
@@ -92,8 +101,17 @@ final readonly class RecognisablePeople
             return [];
         }
 
+        $visible = $this->visibleTo($userIds, $viewer);
+
         // Unknown: names only, no link to a profile the owner might not see
-        $visible = $this->visibleTo($userIds, $viewer) ?? [];
+        if ($visible === null) {
+            $this->warnings->warn('recognitions_profile_links_unavailable', '[Achievements] The profiles of the people named in one\'s own recognitions could not be read; their names are shown without a link to their profiles.', [
+                'reason' => 'recognitions_profile_links_unavailable',
+                'exception' => VisibleProfilesUnavailableException::class,
+            ]);
+
+            $visible = [];
+        }
         $named = [];
 
         foreach (array_chunk($userIds, self::ACCOUNTS_PER_QUERY) as $chunk) {
@@ -120,18 +138,14 @@ final readonly class RecognisablePeople
 
     /**
      * @param  list<string>  $userIds
-     * @return array<string, VisibleProfileDTO>|null null when the core cannot tell
+     * @return array<string, VisibleProfileDTO>|null null when the core cannot tell; each caller warns
+     *                                               with what that means where it asks
      */
     private function visibleTo(array $userIds, Authenticatable $viewer): ?array
     {
         try {
             return $this->profiles->visibleTo($userIds, $viewer);
-        } catch (VisibleProfilesUnavailableException $exception) {
-            $this->warnings->warn('recognitions_profiles_unavailable', '[Achievements] The profiles of the people to recognise could not be read; nobody is offered.', [
-                'reason' => 'recognitions_profiles_unavailable',
-                'exception' => $exception::class,
-            ]);
-
+        } catch (VisibleProfilesUnavailableException) {
             return null;
         }
     }
