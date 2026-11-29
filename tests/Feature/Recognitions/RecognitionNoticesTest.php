@@ -10,6 +10,7 @@ use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Log;
 use Modules\Achievements\Domain\Repositories\RecognitionRepositoryInterface;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Jobs\SendRecognitionPromptsJob;
@@ -142,18 +143,27 @@ final class RecognitionNoticesTest extends ModuleTestCase
     public function test_nobody_is_invited_nor_marked_as_asked_while_profiles_cannot_be_read(): void
     {
         $this->app->instance(VisibleProfilesOrFailInterface::class, new FakeVisibleProfiles()->failing());
+        $log = Log::spy();
 
         $this->app->call([new SendRecognitionPromptsJob, 'handle']);
 
-        $this->assertSame([], $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS));
-        $this->assertSame([], $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS));
-        $this->assertSame([], $this->app->make(RecognitionRepositoryInterface::class)->prompted((string) $this->ana->id, [[InMemoryActivitySource::TYPE, 'mesa-1']]));
+        $repository = $this->app->make(RecognitionRepositoryInterface::class);
+
+        foreach ([$this->ana, $this->bob] as $player) {
+            $this->assertSame([], $this->bellOf($player, AchievementNoticeCategories::RECOGNITIONS));
+            $this->assertSame([], $repository->prompted((string) $player->id, [[InMemoryActivitySource::TYPE, 'mesa-1']]));
+        }
+
+        // Skipped as unknown, not as a prompt that failed: no warning per person
+        $log->shouldNotHaveReceived('warning', static fn (string $message): bool => str_contains($message, 'A recognition prompt could not be sent'));
 
         // Not marked: once they can be read, the invitation goes out
         $this->app->forgetInstance(VisibleProfilesOrFailInterface::class);
         $this->app->call([new SendRecognitionPromptsJob, 'handle']);
 
-        $this->assertCount(1, $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS));
+        foreach ([$this->ana, $this->bob] as $player) {
+            $this->assertCount(1, $this->bellOf($player, AchievementNoticeCategories::RECOGNITIONS));
+        }
     }
 
     public function test_nobody_is_invited_while_recognitions_are_off(): void
