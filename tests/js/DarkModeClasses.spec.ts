@@ -21,9 +21,12 @@ import { describe, expect, it } from 'vitest';
  * A single colour class of a property has nothing of the module's to beat and is free.
  *
  * A class counts as a colour only when its value is one (COLOUR): a palette shade, a colour of
- * the core's theme, a keyword, or a variable or arbitrary value of a colour type. Anything else
- * (sizes, widths, offsets, positions, gradients, shadows, images) is not a colour, so a new kind
- * of value never turns into a false alarm.
+ * the core's theme, a keyword, a named colour, or a variable or arbitrary value of a colour type
+ * (with or without a fallback, in any case, with the `!` suffix). Anything else (sizes, widths,
+ * offsets, positions, gradients, shadow sizes, images) is not a colour, so a new kind of value
+ * never turns into a false alarm. The shadows' own colours are properties of their own
+ * (`shadow-<colour>`, `inset-shadow-…`, `inset-ring-…`, `text-shadow-…`, `drop-shadow-…`), and
+ * `fill-none` / `stroke-none` compete with the other `fill-*` / `stroke-*`.
  *
  * Classes compete only on the same element: a variant that styles another one (a pseudo-element
  * such as `backdrop:` or `placeholder:`, the children with `*:` or `**:`, a descendant with
@@ -35,7 +38,8 @@ import { describe, expect, it } from 'vitest';
  * strings, on one line or over several as Prettier leaves it, is a Vue binding: an array or an
  * object (`:class="['x', 'y']"`, `:class="{ 'x': a }"`) applies all of them at once, so its
  * strings are read as one list, while each branch of a ternary (`:class="a ? 'x' : 'y'"`) is a
- * list of its own, with the strings outside the ternary.
+ * list of its own, with the strings outside the ternary. The `class` and the `:class` of one
+ * element are one list too: the plain classes go with every branch of the binding.
  *
  * Limits, kept by hand:
  * - a colour in one string and another of the same property in another source string (a
@@ -48,7 +52,9 @@ import { describe, expect, it } from 'vitest';
  *   an underscore inside an attribute value (`[&[data-x=a_b]]:`) or a `>` / `+` inside a
  *   pseudo-class (`[&:has(>svg)]:`) reads as another element;
  * - brackets nest one level (`has-[[data-x]]:`);
- * - a colour of the theme that is not in THEME_COLOUR is not seen until it is added.
+ * - a colour of the theme that is not in THEME_COLOUR is not seen until it is added;
+ * - a named colour or a keyword inside an arbitrary value is seen only when it is in the lists
+ *   below (the CSS named colours and `currentcolor`, `transparent`, `inherit`).
  */
 
 /** Every component and script of the module, as text */
@@ -59,12 +65,13 @@ const SOURCES = import.meta.glob<string>('../../resources/js/**/*.{vue,ts}', {
 });
 
 /**
- * The properties a colour utility sets. `ring-offset-…` is a property of its own, apart from
- * `ring-…`; a border side (`border-t-…`, `border-x-…`, `border-s-…`) counts as `border`, since
+ * The properties a colour utility sets, the longest names first. `ring-offset-…`, `inset-ring-…`
+ * and the shadow colours (`shadow-…`, `inset-shadow-…`, `text-shadow-…`, `drop-shadow-…`) are
+ * properties of their own, apart from `ring-…` and `text-…`; a border side (`border-t-…`, `border-x-…`, `border-s-…`) counts as `border`, since
  * `border-…` sets that side too
  */
 const COLOUR_PROPERTY =
-    'ring-offset|border-[xytrblse]|bg|text|border|ring|fill|stroke|divide|outline|from|to|via|decoration|placeholder|caret|accent';
+    'inset-shadow|inset-ring|text-shadow|drop-shadow|ring-offset|border-[xytrblse]|shadow|bg|text|border|ring|fill|stroke|divide|outline|from|to|via|decoration|placeholder|caret|accent';
 
 /**
  * One variant and its colon: a name (`dark`, `group-hover`, `@md`), a name with an arbitrary
@@ -93,25 +100,39 @@ const PALETTE =
     'primary|accent|neutral|slate|gray|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 
 /**
- * The colour names of the core's theme without a shade: its `@theme` tokens (`bg-surface`,
- * `text-base-primary`) and the classes it writes by hand for the page (`border-default`,
- * `text-primary`, `bg-success-light`), in resources/css/app.css of the core
+ * The colour names of the core's theme without a shade: the colours of its `@theme` (`bg-surface`,
+ * `text-base-primary`, `shadow-depth`) and the classes it writes by hand for the page
+ * (`border-default`, `text-primary`, `bg-success-light`, `text-tooltip-secondary`), in
+ * resources/css/app.css of the core. The variables of `:root` that are not in `@theme`
+ * (`--color-focus-ring`, `--color-border-strong`, `--color-secondary`…) make no class
  */
 const THEME_COLOUR =
-    'page|surface|muted|elevated|tooltip|base-primary|base-secondary|base-muted|base-inverted|default|strong|primary|primary-light|primary-dark|primary-hover|primary-light-hover|primary-link|secondary|secondary-light|secondary-hover|(?:success|error|warning|info)(?:-bg|-light)?|depth|depth-strong|focus-ring|focus-ring-offset|calendar-primary|ring-tooltip|text-(?:primary|secondary|muted|inverted|tooltip|tooltip-secondary)|bg-(?:page|surface|muted|elevated|tooltip)|border-strong';
+    'page|surface|muted|elevated|tooltip|tooltip-secondary|base-primary|base-secondary|base-muted|base-inverted|default|strong|primary|primary-light|(?:success|error|warning|info)(?:-bg|-light)?|depth|depth-strong|ring-tooltip';
+
+/** The CSS named colours, for the arbitrary values (`bg-[red]`) */
+const NAMED_COLOUR =
+    'aliceblue|antiquewhite|aqua|aquamarine|azure|beige|bisque|blanchedalmond|blue|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|fuchsia|gainsboro|ghostwhite|gold|goldenrod|gray|green|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|lime|limegreen|linen|magenta|maroon|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|navy|oldlace|olive|olivedrab|orange|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|purple|rebeccapurple|red|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|silver|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|teal|thistle|tomato|turquoise|violet|wheat|white|whitesmoke|yellow|yellowgreen|black';
+
+/** A colour written out inside an arbitrary value or as the fallback of a variable */
+const WRITTEN_COLOUR = String.raw`(?:${NAMED_COLOUR}|currentcolor|transparent|inherit|#[0-9a-f]{3,8}|(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color|color-mix)\([^\]]+\))`;
 
 /** An opacity modifier: `/50`, `/[0.35]`, `/(--x)` */
 const OPACITY = String.raw`(?:\/(?:\d+|\[[^\]]+\]|\([^)]+\)))?`;
 
 /**
- * What counts as a colour, and nothing else (a size, a width, a position, a gradient, a shadow,
- * an image…): a palette shade, a colour of the theme, a keyword, or a variable or arbitrary value
- * of a colour type: `(--x)`, `(color:--x)`, `[color:…]`, `[var(--x)]`, `[--theme(…)]`, `[#hex]`,
- * `[rgb(…)]`, `[oklch(…)]`, `[currentColor]`…
+ * What counts as a colour, and nothing else (a size, a width, a position, a gradient, a shadow
+ * size, an image…): a palette shade, a colour of the theme, a keyword, or a variable or arbitrary
+ * value of a colour type: `(--x)`, `(--x,red)`, `(color:--x)`, `[color:…]`, `[var(--x)]`,
+ * `[var(--x,red)]`, `[--theme(…)]`, `[#hex]`, `[red]`, `[rgb(…)]`, `[oklch(…)]`, `[currentcolor]`…,
+ * in any case, with an opacity and the `!` suffix. Case does not matter (the `i` flag)
  */
 const COLOUR = new RegExp(
-    String.raw`^(?:(?:${PALETTE})-\d{2,3}|${THEME_COLOUR}|white|black|current|transparent|inherit|\((?:color:)?--[\w-]+\)|\[(?:color:[^\]]+|var\(--[\w-]+\)|--theme\([^\]]+\)|#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color|color-mix)\([^\]]+\)|currentColor|transparent|inherit)\])${OPACITY}$`
+    String.raw`^(?:(?:${PALETTE})-\d{2,3}|${THEME_COLOUR}|white|black|current|transparent|inherit|\((?:color:)?--[\w-]+(?:,(?:${NAMED_COLOUR}|currentcolor|transparent|inherit|#[0-9a-f]{3,8}))?\)|\[(?:color:[^\]]+|var\(--[\w-]+(?:,${WRITTEN_COLOUR})?\)|--theme\([^\]]+\)|${WRITTEN_COLOUR})\])${OPACITY}!?$`,
+    'i'
 );
+
+/** `fill-none` and `stroke-none` set the paint to nothing, so they compete with the other `fill-*` / `stroke-*` */
+const NO_PAINT = /^(?:fill|stroke)$/;
 
 /**
  * The forms the core never ships: a variable or an arbitrary value (`(--x)`, `(color:--x)`,
@@ -136,7 +157,11 @@ function variantsOf(prefix: string): string[] {
 
 function colourUtilities(literal: string): ColourUtility[] {
     return [...literal.matchAll(UTILITY)]
-        .filter((match) => COLOUR.test(match[3] ?? ''))
+        .filter(
+            (match) =>
+                COLOUR.test(match[3] ?? '') ||
+                (NO_PAINT.test(match[2] ?? '') && /^none!?$/.test(match[3] ?? ''))
+        )
         .map((match) => ({
             token: match[0],
             property: (match[2] ?? '').startsWith('border') ? 'border' : (match[2] ?? ''),
@@ -191,11 +216,83 @@ function bindingLists(expression: string): string[] {
     );
 }
 
+/** The opening tags of a template, each from its `<` to the `>` that is outside the quotes */
+function openingTags(source: string): { start: number; end: number }[] {
+    const tags: { start: number; end: number }[] = [];
+    const opening = /<[A-Za-z][\w.-]*/g;
+    let found: RegExpExecArray | null;
+
+    while ((found = opening.exec(source)) !== null) {
+        let quote: string | null = null;
+        let end = -1;
+
+        for (let index = found.index + found[0].length; index < source.length; index++) {
+            const character = source[index];
+
+            if (quote !== null) {
+                quote = character === quote ? null : quote;
+            } else if (character === '"' || character === "'") {
+                quote = character;
+            } else if (character === '>') {
+                end = index + 1;
+                break;
+            }
+        }
+
+        if (end === -1) {
+            break;
+        }
+
+        tags.push({ start: found.index, end });
+        opening.lastIndex = end;
+    }
+
+    return tags;
+}
+
+const STATIC_CLASS = /(?<=\s)class="([^"]*)"/;
+const BOUND_CLASS = /(?<=\s)(?:v-bind)?:class="([^"]*)"/;
+
+/**
+ * The class lists of an element that has a `class` and a `:class`, which Vue applies together:
+ * the plain classes go with every list of the binding. The source with both attributes taken out
+ * of those elements comes back too, to read the rest as before
+ */
+function classAndBinding(source: string): { lists: string[]; rest: string } {
+    const lists: string[] = [];
+    let rest = '';
+    let from = 0;
+
+    for (const { start, end } of openingTags(source)) {
+        const tag = source.slice(start, end);
+        const plain = STATIC_CLASS.exec(tag)?.[1];
+        const bound = BOUND_CLASS.exec(tag)?.[1];
+
+        if (plain === undefined || bound === undefined) {
+            continue;
+        }
+
+        const withBinding = bindingLists(bound).map((list) => `${plain} ${list}`);
+
+        lists.push(...(withBinding.length === 0 ? [plain] : withBinding));
+        rest +=
+            source.slice(from, start) + tag.replace(STATIC_CLASS, ' ').replace(BOUND_CLASS, ' ');
+        from = end;
+    }
+
+    return { lists, rest: rest + source.slice(from) };
+}
+
 /** The strings of a source that can hold a class list, a binding read as Vue applies it */
 function classLists(source: string): string[] {
-    return (source.match(QUOTED) ?? []).flatMap((literal) =>
-        isBindingOfStrings(literal) ? bindingLists(literal.slice(1, -1)) : [literal]
-    );
+    const { lists, rest } = classAndBinding(source);
+
+    return [
+        ...lists,
+        ...(rest.match(QUOTED) ?? []).flatMap((literal) =>
+            isBindingOfStrings(literal) ? bindingLists(literal.slice(1, -1)) : [literal]
+        ),
+    ];
 }
 
 /**
@@ -552,5 +649,210 @@ describe('colours set together with a variant', () => {
                 "'text-[--theme(--color-red-700)] dark:text-[--theme(--color-red-400)]/80'"
             )
         ).toEqual([]);
+    });
+
+    it('reads the class and the :class of one element together (#42 in Vue)', () => {
+        const lists = classLists(
+            `<span class="text-primary-800" :class="{ 'dark:text-primary-100': active }">x</span>`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('reads the plain classes with every branch of the :class ternary', () => {
+        const lists = classLists(
+            `<span class="rounded text-primary-800" :class="a ? 'dark:text-primary-100' : 'text-base-muted'">x</span>`
+        );
+
+        expect(lists.map(coloursTheCoreCouldOverride)).toEqual([
+            ['text-primary-800', 'dark:text-primary-100'],
+            ['text-primary-800', 'text-base-muted'],
+        ]);
+    });
+
+    it('reads a :class array over several lines with the class of its element', () => {
+        const lists = classLists(`<li
+            class="text-primary-800"
+            :class="[
+                'px-2',
+                { 'dark:text-primary-100': a > b },
+            ]"
+        >x</li>`);
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('does not mix the class of one element with the :class of another', () => {
+        const lists = classLists(
+            `<a class="text-primary-800">x</a><b :class="{ 'dark:text-primary-100': a }">y</b>`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([]);
+    });
+
+    it('lets a class and a :class through when they use the variables', () => {
+        const lists = classLists(
+            `<span class="text-(--color-primary-800)" :class="{ 'dark:text-(--color-primary-100)': a }">x</span>`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([]);
+    });
+
+    it('catches #42 inside a branch of a ternary', () => {
+        const lists = classLists(
+            `:class="a ? 'text-primary-800 dark:text-primary-100' : 'text-base-muted'"`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('reads a ternary over several lines, branch by branch', () => {
+        const lists = classLists(`:class="
+                a
+                    ? 'text-primary-800 dark:text-primary-100'
+                    : 'text-base-muted'
+            "`);
+
+        expect(lists).toHaveLength(2);
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('takes the colours of shadows as properties of their own', () => {
+        for (const property of [
+            'shadow',
+            'inset-shadow',
+            'inset-ring',
+            'text-shadow',
+            'drop-shadow',
+        ]) {
+            expect(
+                coloursTheCoreCouldOverride(
+                    `'${property}-primary-500 dark:${property}-neutral-900'`
+                )
+            ).toEqual([`${property}-primary-500`, `dark:${property}-neutral-900`]);
+            expect(
+                coloursTheCoreCouldOverride(
+                    `'${property}-primary-500 dark:${property}-(--color-neutral-900)'`
+                )
+            ).toEqual([`${property}-primary-500`]);
+        }
+
+        expect(
+            coloursTheCoreCouldOverride("'shadow-depth dark:shadow-(--color-depth-strong)'")
+        ).toEqual(['shadow-depth']);
+    });
+
+    it('keeps the colour of a shadow apart from its size and from the other colours', () => {
+        expect(coloursTheCoreCouldOverride("'shadow-lg shadow-primary-500/40'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'shadow-md inset-shadow-sm drop-shadow-lg'")).toEqual(
+            []
+        );
+        expect(
+            coloursTheCoreCouldOverride(
+                "'text-base-primary shadow-primary-500 inset-shadow-red-500 text-shadow-red-500 drop-shadow-red-500 ring-primary-500 inset-ring-primary-500'"
+            )
+        ).toEqual([]);
+    });
+
+    it('counts fill-none and stroke-none against the other fills and strokes', () => {
+        expect(coloursTheCoreCouldOverride("'fill-none group-hover:fill-primary-600'")).toEqual([
+            'fill-none',
+            'group-hover:fill-primary-600',
+        ]);
+        expect(coloursTheCoreCouldOverride("'stroke-primary-600 dark:stroke-none'")).toEqual([
+            'stroke-primary-600',
+            'dark:stroke-none',
+        ]);
+        expect(
+            coloursTheCoreCouldOverride("'fill-none group-hover:fill-(--color-primary-600)'")
+        ).toEqual(['fill-none']);
+        expect(coloursTheCoreCouldOverride("'outline-none border-none bg-none'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'outline-none outline-primary-500 bg-none'")).toEqual(
+            []
+        );
+    });
+
+    it('recognises named colours in arbitrary values', () => {
+        expect(
+            coloursTheCoreCouldOverride("'bg-[red] dark:bg-[rebeccapurple] hover:bg-(--x)'")
+        ).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'bg-surface dark:bg-[red]'")).toEqual(['bg-surface']);
+        expect(coloursTheCoreCouldOverride("'bg-[auto] bg-[center] bg-surface'")).toEqual([]);
+    });
+
+    it('recognises a variable with a fallback colour', () => {
+        expect(
+            coloursTheCoreCouldOverride(
+                "'text-[var(--x,red)] dark:text-(--x,red) text-base-primary'"
+            )
+        ).toEqual(['text-base-primary']);
+        expect(
+            coloursTheCoreCouldOverride(
+                "'text-(--x,#fff) text-[var(--y,rgb(0_0_0))] text-primary-600'"
+            )
+        ).toEqual(['text-primary-600']);
+        expect(coloursTheCoreCouldOverride("'text-(--size,1rem) text-base-primary'")).toEqual([]);
+    });
+
+    it('recognises current colour in lower case and with a mixed case', () => {
+        expect(coloursTheCoreCouldOverride("'text-[currentcolor] hover:text-(--x)'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-[CurrentColor] hover:text-(--x)'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-current hover:text-base-primary'")).toEqual([
+            'text-current',
+            'hover:text-base-primary',
+        ]);
+    });
+
+    it('recognises the ! suffix', () => {
+        expect(coloursTheCoreCouldOverride("'text-primary-800! dark:text-primary-100!'")).toEqual([
+            'text-primary-800!',
+            'dark:text-primary-100!',
+        ]);
+        expect(
+            coloursTheCoreCouldOverride("'text-primary-800! dark:text-(--color-primary-100)!'")
+        ).toEqual(['text-primary-800!']);
+    });
+
+    it('knows the colours of the core and nothing from :root that makes no class', () => {
+        expect(
+            colourUtilities("'text-tooltip-secondary bg-tooltip ring-tooltip shadow-depth'")
+        ).toHaveLength(4);
+        expect(
+            colourUtilities(
+                "'text-primary-link bg-focus-ring border-focus-ring-offset bg-border-strong bg-secondary-hover text-primary-hover'"
+            )
+        ).toEqual([]);
+        expect(colourUtilities("'border-default border-strong border-primary'")).toHaveLength(3);
+    });
+
+    it('leaves outline offsets, linear gradients, background positions and typed widths out', () => {
+        expect(coloursTheCoreCouldOverride("'outline-offset-(--x) outline-primary-500'")).toEqual(
+            []
+        );
+        expect(
+            coloursTheCoreCouldOverride("'bg-linear-to-r bg-linear-to-r/oklch bg-surface'")
+        ).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'bg-position-(--x) bg-surface'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'border-t-(length:--x) border-default'")).toEqual([]);
+    });
+
+    it('catches two ring offsets of the same element', () => {
+        expect(
+            coloursTheCoreCouldOverride(
+                "'ring-offset-surface dark:ring-offset-neutral-900 ring-offset-2'"
+            )
+        ).toEqual(['ring-offset-surface', 'dark:ring-offset-neutral-900']);
     });
 });
