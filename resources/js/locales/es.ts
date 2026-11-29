@@ -136,6 +136,7 @@ export default {
                 hidden: 'No apareces porque tus logros solo los ves tú.',
                 opted_out: 'No apareces porque has elegido no salir en la clasificación.',
                 no_public_name: 'No apareces porque no tienes un nombre público.',
+                no_profile: 'No apareces porque tu cuenta todavía no tiene perfil público.',
             },
             changeOnProfile: 'Cambiarlo en tu perfil',
             empty: 'Todavía no hay nadie en la clasificación.',
@@ -156,6 +157,8 @@ export default {
             giveTitle: 'Reconocer a alguien',
             giveEmpty:
                 'Ahora no tienes partidas ni campañas en las que reconocer a nadie. Tras cada una tienes {days} días.',
+            giveUnavailable:
+                'Ahora mismo no se puede mostrar a quién puedes reconocer. Vuelve a probar más tarde.',
             closesOn: 'Hasta el {date}',
             choose: 'Reconocer a {name}',
             given: 'Le diste «{type}»',

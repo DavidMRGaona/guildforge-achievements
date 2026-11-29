@@ -136,6 +136,7 @@ export default {
                 hidden: 'You are not listed because only you see your achievements.',
                 opted_out: 'You are not listed because you chose not to appear.',
                 no_public_name: 'You are not listed because you have no public name.',
+                no_profile: 'You are not listed because your account has no public profile yet.',
             },
             changeOnProfile: 'Change it on your profile',
             empty: 'Nobody is in the leaderboard yet.',
@@ -156,6 +157,7 @@ export default {
             giveTitle: 'Recognise somebody',
             giveEmpty:
                 'You have no games or campaigns to recognise anybody in right now. After each one you have {days} days.',
+            giveUnavailable: 'Whom you can recognise cannot be shown right now. Try again later.',
             closesOn: 'Until {date}',
             choose: 'Recognise {name}',
             given: 'You gave “{type}”',

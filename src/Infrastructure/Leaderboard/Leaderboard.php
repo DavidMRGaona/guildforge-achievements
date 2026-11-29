@@ -219,10 +219,15 @@ final readonly class Leaderboard implements AchievementLeaderboardInterface
                 return LeaderboardViewerStatus::NoPoints;
             }
 
-            // The owner always sees their own profile, with a null name while they have none
+            // The owner always sees their own profile, with a null name while they have none; no
+            // profile at all is an account without its profile row, whatever its public name
             $profile = $this->profiles->visibleTo([$viewerId], $viewer)[$viewerId] ?? null;
 
-            if ($profile === null || $profile->publicName === null) {
+            if ($profile === null) {
+                return LeaderboardViewerStatus::NoProfile;
+            }
+
+            if ($profile->publicName === null) {
                 return LeaderboardViewerStatus::NoPublicName;
             }
         } catch (Throwable) {

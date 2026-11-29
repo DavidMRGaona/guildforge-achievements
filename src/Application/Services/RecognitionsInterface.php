@@ -9,6 +9,7 @@ use Modules\Achievements\Application\DTOs\OwnRecognitionDTO;
 use Modules\Achievements\Application\DTOs\RecognitionSubjectDTO;
 use Modules\Achievements\Application\DTOs\RecognitionTotalDTO;
 use Modules\Achievements\Application\Enums\GiveRecognitionOutcome;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 
 /**
  * Recognitions between people who played together (#11).
@@ -35,9 +36,16 @@ interface RecognitionsInterface
      * those with nobody to offer are left out.
      *
      * @return list<RecognitionSubjectDTO>
+     *
+     * @throws RecognisablePeopleUnavailableException when the core cannot tell whose profiles the
+     *                                                giver may see: never an emptier list, so an
+     *                                                empty one always means nobody to recognise
      */
     public function openSubjects(Authenticatable $giver): array;
 
+    /**
+     * Refused, too, while it is unknown whose profiles the giver may see.
+     */
     public function give(Authenticatable $giver, string $sourceType, string $subjectId, string $receiverHandle, string $typeId): GiveRecognitionOutcome;
 
     /**

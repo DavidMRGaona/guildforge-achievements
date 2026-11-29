@@ -15,6 +15,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Modules\Achievements\Application\DTOs\RecognitionSubjectDTO;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Application\Services\RecognitionsInterface;
 use Modules\Achievements\Domain\Recognitions\RecognitionWindow;
@@ -27,7 +28,8 @@ use Throwable;
  * Once a day (achievements:recognition-prompts, in the display zone): every person with a session
  * or a campaign still within the window they were not asked about yet, and somebody in it to
  * recognise, gets one «¿Quieres reconocer a alguien de…?» about all of them. Each subject is asked
- * about once; a person whose subjects cannot be read now is asked another day.
+ * about once; a person whose subjects cannot be read now, or whose fellow players' profiles the core
+ * cannot tell, is neither asked nor marked, so another day asks them.
  */
 final class SendRecognitionPromptsJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
@@ -70,6 +72,9 @@ final class SendRecognitionPromptsJob implements ShouldBeUniqueUntilProcessing, 
         foreach ($byPerson as $userId => $subjects) {
             try {
                 $this->prompt((string) $userId, array_values($subjects), $recognitions, $repository, $now, $time);
+            } catch (RecognisablePeopleUnavailableException) {
+                // Already warned once a day where it happened: nothing about this person to add
+                continue;
             } catch (Throwable $exception) {
                 Log::warning('[Achievements] A recognition prompt could not be sent; it is tried again tomorrow.', [
                     'user_id' => $userId,

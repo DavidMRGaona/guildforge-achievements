@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Tests\Feature\Recognitions;
 
+use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Bus;
+use Modules\Achievements\Domain\Repositories\RecognitionRepositoryInterface;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Jobs\SendRecognitionPromptsJob;
 use Modules\Achievements\Notifications\AchievementNoticeCategories;
@@ -19,6 +21,7 @@ use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\Profiles\FakeVisibleProfiles;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -134,6 +137,23 @@ final class RecognitionNoticesTest extends ModuleTestCase
         $this->app->call([new SendRecognitionPromptsJob, 'handle']);
 
         $this->assertSame([], $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS));
+    }
+
+    public function test_nobody_is_invited_nor_marked_as_asked_while_profiles_cannot_be_read(): void
+    {
+        $this->app->instance(VisibleProfilesOrFailInterface::class, new FakeVisibleProfiles()->failing());
+
+        $this->app->call([new SendRecognitionPromptsJob, 'handle']);
+
+        $this->assertSame([], $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS));
+        $this->assertSame([], $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS));
+        $this->assertSame([], $this->app->make(RecognitionRepositoryInterface::class)->prompted((string) $this->ana->id, [[InMemoryActivitySource::TYPE, 'mesa-1']]));
+
+        // Not marked: once they can be read, the invitation goes out
+        $this->app->forgetInstance(VisibleProfilesOrFailInterface::class);
+        $this->app->call([new SendRecognitionPromptsJob, 'handle']);
+
+        $this->assertCount(1, $this->bellOf($this->ana, AchievementNoticeCategories::RECOGNITIONS));
     }
 
     public function test_nobody_is_invited_while_recognitions_are_off(): void

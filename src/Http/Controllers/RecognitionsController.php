@@ -15,6 +15,7 @@ use Modules\Achievements\Application\DTOs\OwnRecognitionDTO;
 use Modules\Achievements\Application\DTOs\RecognitionSubjectDTO;
 use Modules\Achievements\Application\DTOs\RecognitionTypeViewDTO;
 use Modules\Achievements\Application\Enums\GiveRecognitionOutcome;
+use Modules\Achievements\Application\Exceptions\RecognisablePeopleUnavailableException;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Application\Services\RecognitionsInterface;
 use Modules\Achievements\Domain\Recognitions\RecognitionType;
@@ -24,7 +25,9 @@ use Modules\Achievements\Http\Requests\GiveRecognitionRequest;
 /**
  * `/logros/reconocimientos` (#11), for the signed-in account (the routes' `auth`, and the core's
  * email verification on them): the sessions and campaigns it may still recognise people of, what it
- * received (with who gave it) and what it gave. 404 while recognitions are off.
+ * received (with who gave it) and what it gave. 404 while recognitions are off. When the core cannot
+ * tell whom the account may see, `subjectsAvailable` is false and nobody is offered: the page says it
+ * cannot show them now, never that there is nobody to recognise.
  *
  * Services are resolved per call: the route keeps its controller, and the service is scoped.
  */
@@ -38,9 +41,18 @@ final class RecognitionsController extends Controller
 
         $types = array_values(array_filter($repository->types(), static fn (RecognitionType $type): bool => $type->active));
 
+        try {
+            $subjects = $recognitions->openSubjects($viewer);
+            $subjectsAvailable = true;
+        } catch (RecognisablePeopleUnavailableException) {
+            $subjects = [];
+            $subjectsAvailable = false;
+        }
+
         return Inertia::render('Achievements/Recognitions', [
             'types' => array_map(static fn (RecognitionType $type): array => RecognitionTypeViewDTO::of($type)->toArray(), $types),
-            'subjects' => array_map(static fn (RecognitionSubjectDTO $subject): array => $subject->toArray(), $recognitions->openSubjects($viewer)),
+            'subjects' => array_map(static fn (RecognitionSubjectDTO $subject): array => $subject->toArray(), $subjects),
+            'subjectsAvailable' => $subjectsAvailable,
             'received' => array_map(static fn (OwnRecognitionDTO $one): array => $one->toArray(), $recognitions->received($viewer)),
             'given' => array_map(static fn (OwnRecognitionDTO $one): array => $one->toArray(), $recognitions->given($viewer)),
             'windowDays' => $settings->recognitionsWindowDays(),

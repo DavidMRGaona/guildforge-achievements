@@ -58,6 +58,7 @@ function own(overrides: Partial<OwnRecognition> = {}): OwnRecognition {
 const base = {
     types: [storytelling, companion],
     subjects: [] as RecognitionSubject[],
+    subjectsAvailable: true,
     received: [] as OwnRecognition[],
     given: [] as OwnRecognition[],
     windowDays: 14,
@@ -300,6 +301,21 @@ describe('Achievements/Recognitions', () => {
         const wrapper = mount(Recognitions, { props: base, global: { stubs } });
 
         expect(wrapper.find('[data-test="give-empty"]').text()).toContain('14 días');
+        expect(wrapper.find('[data-test="give-unavailable"]').exists()).toBe(false);
+    });
+
+    it('says it cannot show whom to recognise, never that there is nobody, when the server could not tell', () => {
+        const wrapper = mount(Recognitions, {
+            props: { ...base, subjectsAvailable: false },
+            global: { stubs },
+        });
+
+        const unavailable = wrapper.find('[data-test="give-unavailable"]');
+        expect(unavailable.text()).toBe(
+            'Ahora mismo no se puede mostrar a quién puedes reconocer. Vuelve a probar más tarde.'
+        );
+        expect(unavailable.attributes('role')).toBe('status');
+        expect(wrapper.find('[data-test="give-empty"]').exists()).toBe(false);
     });
 
     it('tells a read-only impersonation apart from a failure', async () => {

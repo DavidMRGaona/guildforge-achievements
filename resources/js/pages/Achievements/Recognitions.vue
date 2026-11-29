@@ -23,6 +23,8 @@ import type {
 interface Props {
     types: RecognitionType[];
     subjects: RecognitionSubject[];
+    /** False when the server could not tell whom the viewer may see: not «nobody to recognise» */
+    subjectsAvailable: boolean;
     received: OwnRecognition[];
     given: OwnRecognition[];
     windowDays: number;
@@ -226,7 +228,19 @@ function remove(): void {
             <h2 id="recognitions-give" class="text-xl font-bold text-base-primary">
                 {{ t('achievements.recognitions.giveTitle') }}
             </h2>
-            <p v-if="subjects.length === 0" class="mt-3 text-base-secondary" data-test="give-empty">
+            <p
+                v-if="!subjectsAvailable"
+                class="mt-3 text-base-secondary"
+                role="status"
+                data-test="give-unavailable"
+            >
+                {{ t('achievements.recognitions.giveUnavailable') }}
+            </p>
+            <p
+                v-else-if="subjects.length === 0"
+                class="mt-3 text-base-secondary"
+                data-test="give-empty"
+            >
                 {{ t('achievements.recognitions.giveEmpty', { days: windowDays }) }}
             </p>
             <ul v-else class="mt-4 space-y-6">

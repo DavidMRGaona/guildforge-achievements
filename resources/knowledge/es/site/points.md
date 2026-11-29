@@ -46,4 +46,4 @@ Mientras haya clasificación, también puedes apagarlo en la sección **Logros**
 
 - **No ves «Ver la clasificación».** La asociación tiene apagados los puntos o la clasificación, no has iniciado sesión o tienes pendiente verificar tu email.
 - **La clasificación no está disponible.** Se actualiza cada noche: vuelve a probar más tarde.
-- **No sales en la clasificación.** La página te dice por qué: no tienes puntos en ese periodo, ocultas tus logros, has elegido no salir o no tienes un nombre público.
+- **No sales en la clasificación.** La página te dice por qué: no tienes puntos en ese periodo, ocultas tus logros, has elegido no salir, no tienes un nombre público o tu cuenta todavía no tiene perfil público.
