@@ -26,7 +26,12 @@ import { describe, expect, it } from 'vitest';
  * offsets, positions, gradients, shadow sizes, images) is not a colour, so a new kind of value
  * never turns into a false alarm. The shadows' own colours are properties of their own
  * (`shadow-<colour>`, `inset-shadow-…`, `inset-ring-…`, `text-shadow-…`, `drop-shadow-…`), and
- * `fill-none` / `stroke-none` compete with the other `fill-*` / `stroke-*`.
+ * `fill-none` / `stroke-none` (and `fill-[none]`, `stroke-[none]`) compete with the other
+ * `fill-*` / `stroke-*`. On `shadow-`, `inset-shadow-`, `drop-shadow-` and `text-shadow-` a
+ * variable without a type (`shadow-(--x)`, `shadow-[var(--x)]`, `shadow-[--theme(…)]`) is the
+ * whole shadow, not its colour, so the colour of a shadow is written with the type:
+ * `shadow-(color:--x)`, `shadow-[color:var(--x)]` or a written colour. On any other property the
+ * type is the colour, whatever the fallback (`text-(--x,1rem)`, `bg-[var(--x,_red)]`).
  *
  * Classes compete only on the same element: a variant that styles another one (a pseudo-element
  * such as `backdrop:` or `placeholder:`, the children with `*:` or `**:`, a descendant with
@@ -52,6 +57,9 @@ import { describe, expect, it } from 'vitest';
  *   an underscore inside an attribute value (`[&[data-x=a_b]]:`) or a `>` / `+` inside a
  *   pseudo-class (`[&:has(>svg)]:`) reads as another element;
  * - brackets nest one level (`has-[[data-x]]:`);
+ * - the `!` suffix puts a class above the others of its layer, which this does not follow;
+ * - a tag with an apostrophe or a quote without its pair before the `>` (`<a title='x>`) is
+ *   read up to the next quote, so its classes may go unseen;
  * - a colour of the theme that is not in THEME_COLOUR is not seen until it is added;
  * - a named colour or a keyword inside an arbitrary value is seen only when it is in the lists
  *   below (the CSS named colours and `currentcolor`, `transparent`, `inherit`).
@@ -67,8 +75,8 @@ const SOURCES = import.meta.glob<string>('../../resources/js/**/*.{vue,ts}', {
 /**
  * The properties a colour utility sets, the longest names first. `ring-offset-…`, `inset-ring-…`
  * and the shadow colours (`shadow-…`, `inset-shadow-…`, `text-shadow-…`, `drop-shadow-…`) are
- * properties of their own, apart from `ring-…` and `text-…`; a border side (`border-t-…`, `border-x-…`, `border-s-…`) counts as `border`, since
- * `border-…` sets that side too
+ * properties of their own, apart from `ring-…` and `text-…`; a border side (`border-t-…`,
+ * `border-x-…`, `border-s-…`) counts as `border`, since `border-…` sets that side too
  */
 const COLOUR_PROPERTY =
     'inset-shadow|inset-ring|text-shadow|drop-shadow|ring-offset|border-[xytrblse]|shadow|bg|text|border|ring|fill|stroke|divide|outline|from|to|via|decoration|placeholder|caret|accent';
@@ -97,7 +105,7 @@ const UTILITY = new RegExp(
 
 /** Palettes with shades: the core's own and Tailwind's */
 const PALETTE =
-    'primary|accent|neutral|slate|gray|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
+    'primary|accent|neutral|slate|gray|zinc|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|olive|mist|taupe';
 
 /**
  * The colour names of the core's theme without a shade: the colours of its `@theme` (`bg-surface`,
@@ -127,12 +135,26 @@ const OPACITY = String.raw`(?:\/(?:\d+|\[[^\]]+\]|\([^)]+\)))?`;
  * in any case, with an opacity and the `!` suffix. Case does not matter (the `i` flag)
  */
 const COLOUR = new RegExp(
-    String.raw`^(?:(?:${PALETTE})-\d{2,3}|${THEME_COLOUR}|white|black|current|transparent|inherit|\((?:color:)?--[\w-]+(?:,(?:${NAMED_COLOUR}|currentcolor|transparent|inherit|#[0-9a-f]{3,8}))?\)|\[(?:color:[^\]]+|var\(--[\w-]+(?:,${WRITTEN_COLOUR})?\)|--theme\([^\]]+\)|${WRITTEN_COLOUR})\])${OPACITY}!?$`,
+    String.raw`^(?:(?:${PALETTE})-\d{2,3}|${THEME_COLOUR}|white|black|current|transparent|inherit|\((?:color:)?--[\w-]+(?:,.*)?\)|\[(?:color:[^\]]+|var\(--[\w-]+(?:,[^\]]*)?\)|--theme\([^\]]+\)|${WRITTEN_COLOUR})\])${OPACITY}!?$`,
     'i'
 );
 
 /** `fill-none` and `stroke-none` set the paint to nothing, so they compete with the other `fill-*` / `stroke-*` */
 const NO_PAINT = /^(?:fill|stroke)$/;
+const NO_PAINT_VALUE = /^(?:none|\[none\])!?$/i;
+
+/** The shadow utilities, whose variable without a type is the whole shadow */
+const SHADOW = /^(?:shadow|inset-shadow|drop-shadow|text-shadow)$/;
+const UNTYPED_VARIABLE = /^(?:\((?!color:)--|\[var\(|\[--theme\()/i;
+
+/** Whether the value of a utility of that property is a colour */
+function isColour(property: string, value: string): boolean {
+    if (NO_PAINT.test(property) && NO_PAINT_VALUE.test(value)) {
+        return true;
+    }
+
+    return COLOUR.test(value) && !(SHADOW.test(property) && UNTYPED_VARIABLE.test(value));
+}
 
 /**
  * The forms the core never ships: a variable or an arbitrary value (`(--x)`, `(color:--x)`,
@@ -157,11 +179,7 @@ function variantsOf(prefix: string): string[] {
 
 function colourUtilities(literal: string): ColourUtility[] {
     return [...literal.matchAll(UTILITY)]
-        .filter(
-            (match) =>
-                COLOUR.test(match[3] ?? '') ||
-                (NO_PAINT.test(match[2] ?? '') && /^none!?$/.test(match[3] ?? ''))
-        )
+        .filter((match) => isColour(match[2] ?? '', match[3] ?? ''))
         .map((match) => ({
             token: match[0],
             property: (match[2] ?? '').startsWith('border') ? 'border' : (match[2] ?? ''),
@@ -688,6 +706,40 @@ describe('colours set together with a variant', () => {
         ]);
     });
 
+    it('reads v-bind:class like :class', () => {
+        const lists = classLists(
+            `<span class="text-primary-800" v-bind:class="{ 'dark:text-primary-100': a }">x</span>`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('reads a :class written before the class', () => {
+        const lists = classLists(
+            `<span :class="{ 'dark:text-primary-100': a }" class="text-primary-800">x</span>`
+        );
+
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('keeps the plain class of an element whose :class has no strings', () => {
+        const lists = classLists(
+            `<span class="text-primary-800 dark:text-primary-100" :class="cls">x</span>`
+        );
+
+        expect(lists).toEqual(['text-primary-800 dark:text-primary-100']);
+        expect(lists.flatMap(coloursTheCoreCouldOverride)).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
     it('does not mix the class of one element with the :class of another', () => {
         const lists = classLists(
             `<a class="text-primary-800">x</a><b :class="{ 'dark:text-primary-100': a }">y</b>`
@@ -744,14 +796,36 @@ describe('colours set together with a variant', () => {
             ).toEqual([`${property}-primary-500`, `dark:${property}-neutral-900`]);
             expect(
                 coloursTheCoreCouldOverride(
-                    `'${property}-primary-500 dark:${property}-(--color-neutral-900)'`
+                    `'${property}-primary-500 dark:${property}-(color:--color-neutral-900)'`
                 )
             ).toEqual([`${property}-primary-500`]);
         }
 
         expect(
-            coloursTheCoreCouldOverride("'shadow-depth dark:shadow-(--color-depth-strong)'")
+            coloursTheCoreCouldOverride("'shadow-depth dark:shadow-(color:--color-depth-strong)'")
         ).toEqual(['shadow-depth']);
+    });
+
+    it('takes a variable without a type on a shadow as the whole shadow, not its colour', () => {
+        for (const property of ['shadow', 'inset-shadow', 'drop-shadow', 'text-shadow']) {
+            for (const untyped of ['(--x)', '[var(--x)]', '[--theme(--color-red-700)]']) {
+                expect(
+                    coloursTheCoreCouldOverride(`'${property}-${untyped} ${property}-primary-500'`)
+                ).toEqual([]);
+            }
+        }
+
+        expect(
+            coloursTheCoreCouldOverride("'shadow-(--card-shadow) shadow-primary-500/40'")
+        ).toEqual([]);
+        expect(
+            coloursTheCoreCouldOverride(
+                "'shadow-(color:--x) shadow-[color:var(--y)] shadow-primary-500'"
+            )
+        ).toEqual(['shadow-primary-500']);
+        expect(coloursTheCoreCouldOverride("'inset-ring-(--x) inset-ring-primary-500'")).toEqual([
+            'inset-ring-primary-500',
+        ]);
     });
 
     it('keeps the colour of a shadow apart from its size and from the other colours', () => {
@@ -778,6 +852,12 @@ describe('colours set together with a variant', () => {
         expect(
             coloursTheCoreCouldOverride("'fill-none group-hover:fill-(--color-primary-600)'")
         ).toEqual(['fill-none']);
+        expect(coloursTheCoreCouldOverride("'fill-[none] group-hover:fill-primary-600'")).toEqual([
+            'group-hover:fill-primary-600',
+        ]);
+        expect(coloursTheCoreCouldOverride("'stroke-primary-600 dark:stroke-[none]'")).toEqual([
+            'stroke-primary-600',
+        ]);
         expect(coloursTheCoreCouldOverride("'outline-none border-none bg-none'")).toEqual([]);
         expect(coloursTheCoreCouldOverride("'outline-none outline-primary-500 bg-none'")).toEqual(
             []
@@ -792,18 +872,30 @@ describe('colours set together with a variant', () => {
         expect(coloursTheCoreCouldOverride("'bg-[auto] bg-[center] bg-surface'")).toEqual([]);
     });
 
-    it('recognises a variable with a fallback colour', () => {
+    it('takes any fallback of a variable in parentheses as the colour type', () => {
+        expect(
+            coloursTheCoreCouldOverride("'text-(--x,red) dark:text-(--x,#fff) text-base-primary'")
+        ).toEqual(['text-base-primary']);
+        expect(coloursTheCoreCouldOverride("'text-(--size,1rem) text-base-primary'")).toEqual([
+            'text-base-primary',
+        ]);
+        expect(coloursTheCoreCouldOverride("'bg-(--x,rgb(0_0_0)) bg-surface'")).toEqual([
+            'bg-surface',
+        ]);
+    });
+
+    it('takes any fallback of var() in brackets as the colour type', () => {
         expect(
             coloursTheCoreCouldOverride(
-                "'text-[var(--x,red)] dark:text-(--x,red) text-base-primary'"
+                "'text-[var(--x,red)] dark:text-[var(--x,_blue)] text-base-primary'"
             )
         ).toEqual(['text-base-primary']);
-        expect(
-            coloursTheCoreCouldOverride(
-                "'text-(--x,#fff) text-[var(--y,rgb(0_0_0))] text-primary-600'"
-            )
-        ).toEqual(['text-primary-600']);
-        expect(coloursTheCoreCouldOverride("'text-(--size,1rem) text-base-primary'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'bg-[var(--y,rgb(0_0_0))] bg-surface'")).toEqual([
+            'bg-surface',
+        ]);
+        expect(coloursTheCoreCouldOverride("'text-[var(--size,1rem)] text-base-primary'")).toEqual([
+            'text-base-primary',
+        ]);
     });
 
     it('recognises current colour in lower case and with a mixed case', () => {
