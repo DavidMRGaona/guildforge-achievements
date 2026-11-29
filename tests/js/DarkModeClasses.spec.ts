@@ -22,12 +22,20 @@ import { describe, expect, it } from 'vitest';
  *
  * Classes compete only on the same element: a variant that styles another one (a pseudo-element
  * such as `backdrop:` or `placeholder:`, the children with `*:` or `**:`, a descendant with
- * `[&_svg]:`) is counted apart, with the other classes that style that same element.
+ * `[&_svg]:` or `[&>li]:`) is counted apart, with the other classes that style that same element.
+ * An arbitrary selector without a combinator after `&` (`[&.is-active]:`, `[.dark_&]:`,
+ * `[@supports(display:grid)]:`) styles the element itself.
  *
- * Limits: every quoted string is checked on its own, so a colour in one string and another of the
- * same property in another (a constant, a computed name) go unseen; the rule is kept by hand
- * there. A double-quoted attribute that holds quoted strings (`:class="a ? 'x' : 'y'"`) is read
- * through those strings, as each one is a class list of its own.
+ * Every quoted string is a class list of its own. A double-quoted attribute that holds quoted
+ * strings is a Vue binding: an array or an object (`:class="['x', 'y']"`, `:class="{ 'x': a }"`)
+ * applies all of them at once, so its strings are read as one list, while each branch of a
+ * ternary (`:class="a ? 'x' : 'y'"`) is a list of its own, with the strings outside the ternary.
+ *
+ * Limits: a colour in one string and another of the same property in another source string (a
+ * constant, a computed name, a template literal with `${…}` read whole) go unseen or are read
+ * together; the rule is kept by hand there. Telling another element apart from the element itself
+ * goes by the combinators after `&`, so an underscore inside an attribute value
+ * (`[&[data-x=a_b]]:`) reads as a descendant. Brackets nest one level (`has-[[data-x]]:`).
  */
 
 /** Every component and script of the module, as text */
@@ -45,15 +53,16 @@ const COLOUR_PROPERTY =
  * value (`aria-[expanded=true]`, `has-[:checked]`, `data-[state=open]`), a bare arbitrary variant
  * (`[&_svg]`) or `*` / `**`, each optionally named (`group-hover/card`, `peer-checked/x`)
  */
-const VARIANT = String.raw`(?:\*{1,2}|[a-z0-9@-]+(?:\[[^\]\s]*\])?|\[[^\]\s]*\])(?:\/[\w-]+)?:`;
+const VARIANT = String.raw`(?:\*{1,2}|[a-z0-9@-]+(?:\[(?:[^\[\]\s]|\[[^\[\]\s]*\])*\])?|\[(?:[^\[\]\s]|\[[^\[\]\s]*\])*\])(?:\/[\w-]+)?:`;
 
 /**
  * Variants that style another element than the one with the class: pseudo-elements, children,
- * descendants, and any arbitrary selector other than a single pseudo-class of the element itself
- * (`[&:hover]` styles the element, `[&_svg]` or `[&>li]` another one)
+ * and arbitrary selectors with a combinator (`_` for a space, `>`, `+`, `~`) after `&` or a
+ * pseudo-element (`[&_svg]`, `[&>li]`, `[&::marker]`). `[&:hover]`, `[&.is-active]`,
+ * `[.dark_&]` and `[@supports(…)]` style the element itself.
  */
 const OTHER_ELEMENT =
-    /^(?:before|after|backdrop|placeholder|file|marker|selection|first-letter|first-line|details-content|\*{1,2}|\[(?!&:[a-z-]+(?:\([^)]*\))?\]).*)$/;
+    /^(?:before|after|backdrop|placeholder|file|marker|selection|first-letter|first-line|details-content|\*{1,2}|\[.*(?:&.*[_>+~]|::).*\])$/;
 
 /** A utility, with its variants, that sets one of those properties */
 const UTILITY = new RegExp(
@@ -62,11 +71,13 @@ const UTILITY = new RegExp(
 );
 
 /**
- * Values of those prefixes that are not colours: sizes, widths, alignment, styles, and values
- * whose type hint is not a colour (`text-(length:--x)`, `bg-[image:var(--x)]`)
+ * Values of those prefixes that are not colours: sizes (with a line height too, `text-sm/6`,
+ * `text-[13px]/5`), widths, alignment, positions, repeats, styles, `border-spacing-…`,
+ * `text-shadow-…`, and values whose type hint is not a colour (`text-(length:--x)`,
+ * `bg-[image:var(--x)]`)
  */
 const NOT_A_COLOUR =
-    /^(?:xs|sm|base|lg|xl|\d?xl|left|right|center|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty|\d+(?:\.\d+)?|[xytrbl]|[xytrbl]-\d+|[xytrbl]-0|s|e|s-\d+|e-\d+|solid|dashed|dotted|double|none|hidden|collapse|separate|inset|offset-\d+|offset-[a-z]+|cover|contain|auto|fixed|local|scroll|repeat|no-repeat|clip-[a-z]+|origin-[a-z]+|gradient-to-[a-z]+|linear-[a-z0-9-]+|underline|overline|line-through|no-underline|\d+%|\[\d[^\]]*\]|[([](?!color:)[a-z-]+:.*)$/;
+    /^(?:(?:xs|sm|base|lg|\d?xl|\[\d[^\]]*\])\/\S+|top|bottom|(?:top|bottom)-(?:left|right)|(?:left|right)-(?:top|bottom)|repeat-[a-z]+|wavy|from-font|spacing-.+|shadow(?:-.*)?|xs|sm|base|lg|xl|\d?xl|left|right|center|justify|start|end|ellipsis|clip|wrap|nowrap|balance|pretty|\d+(?:\.\d+)?|[xytrbl]|[xytrbl]-\d+|[xytrbl]-0|s|e|s-\d+|e-\d+|solid|dashed|dotted|double|none|hidden|collapse|separate|inset|offset-\d+|offset-[a-z]+|cover|contain|auto|fixed|local|scroll|repeat|no-repeat|clip-[a-z]+|origin-[a-z]+|gradient-to-[a-z]+|linear-[a-z0-9-]+|underline|overline|line-through|no-underline|\d+%|\[\d[^\]]*\]|[([](?!color:)[a-z-]+:.*)$/;
 
 /**
  * The forms the core never ships: a variable (`(--x)`, `(color:--x)`, `[var(--x)]`,
@@ -107,15 +118,51 @@ function colourUtilities(literal: string): ColourUtility[] {
 /** Every quoted string of a source: class attributes, bindings and class maps alike */
 const QUOTED = /"[^"\n]*"|'[^'\n]*'|`[^`]*`/g;
 
-/** A double-quoted binding such as `:class="a ? 'x' : 'y'"`: its inner strings are read on their own */
+/** A double-quoted Vue binding that holds quoted strings: `:class="[…]"`, `"{…}"`, `"a ? 'x' : 'y'"` */
 function isBindingOfStrings(literal: string): boolean {
     return literal.startsWith('"') && /['`]/.test(literal);
 }
 
-/** The strings of a source that can hold a class list; a ternary binding is read through its strings */
+/**
+ * The class lists of a binding: every string outside a ternary is applied together (an array, an
+ * object, the rest of the expression), and each branch of a ternary goes with them on its own. A
+ * string right after `?` opens a branch and one right after `:` is its other branch; an object's
+ * key is followed by `:`, never preceded, so it stays with the rest.
+ */
+function bindingLists(expression: string): string[] {
+    const together: string[] = [];
+    const ternaries: string[][] = [];
+    let open: string[] | null = null;
+
+    for (const match of expression.matchAll(QUOTED)) {
+        const before = expression.slice(0, match.index).trimEnd().slice(-1);
+
+        if (before === '?') {
+            open = [match[0]];
+            ternaries.push(open);
+        } else if (before === ':' && open !== null && open.length === 1) {
+            open.push(match[0]);
+            open = null;
+        } else if (before === ':') {
+            ternaries.push([match[0]]);
+        } else {
+            together.push(match[0]);
+        }
+    }
+
+    if (ternaries.length === 0) {
+        return together.length === 0 ? [] : [together.join(' ')];
+    }
+
+    return ternaries.flatMap((branches) =>
+        branches.map((branch) => [...together, branch].join(' '))
+    );
+}
+
+/** The strings of a source that can hold a class list, a binding read as Vue applies it */
 function classLists(source: string): string[] {
     return (source.match(QUOTED) ?? []).flatMap((literal) =>
-        isBindingOfStrings(literal) ? (literal.slice(1, -1).match(QUOTED) ?? []) : [literal]
+        isBindingOfStrings(literal) ? bindingLists(literal.slice(1, -1)) : [literal]
     );
 }
 
@@ -223,6 +270,31 @@ describe('colours set together with a variant', () => {
         }
     });
 
+    it('reads a variant with nested brackets', () => {
+        expect(
+            coloursTheCoreCouldOverride(
+                "'has-[[data-x]]:text-(--color-text-muted) dark:has-[[data-x]]:text-primary-600'"
+            )
+        ).toEqual(['dark:has-[[data-x]]:text-primary-600']);
+    });
+
+    it('takes arbitrary selectors on the element itself as the element, not another one', () => {
+        for (const variant of ['[&.is-active]:', '[.dark_&]:', '[@supports(display:grid)]:']) {
+            expect(
+                coloursTheCoreCouldOverride(
+                    `'text-base-primary ${variant}text-(--color-primary-600)'`
+                )
+            ).toEqual(['text-base-primary']);
+        }
+
+        expect(coloursTheCoreCouldOverride("'text-base-primary [&>li]:text-primary-600'")).toEqual(
+            []
+        );
+        expect(
+            coloursTheCoreCouldOverride("'text-base-primary [&::marker]:text-primary-600'")
+        ).toEqual([]);
+    });
+
     it('counts the colours of another element apart from those of the element itself', () => {
         expect(
             coloursTheCoreCouldOverride("'border-0 bg-transparent p-0 backdrop:bg-neutral-900/60'")
@@ -252,11 +324,65 @@ describe('colours set together with a variant', () => {
         expect(colourUtilities("'text-(length:--size) bg-[image:var(--hero)]'")).toEqual([]);
     });
 
-    it('reads a ternary binding through its strings, not as one class list', () => {
+    it('reads each branch of a ternary binding as a list of its own', () => {
         expect(
             classLists(`:class="a ? 'text-red-600 dark:text-red-400' : 'text-base-primary'"`)
         ).toEqual(["'text-red-600 dark:text-red-400'", "'text-base-primary'"]);
+        expect(
+            classLists(`:class="['px-2 text-sm', a ? 'text-primary-600' : 'text-base-muted']"`)
+        ).toEqual(["'px-2 text-sm' 'text-primary-600'", "'px-2 text-sm' 'text-base-muted'"]);
         expect(isBindingOfStrings(`'text-base-primary'`)).toBe(false);
+    });
+
+    it('reads an array binding as one list (#42 written as an array)', () => {
+        const [list] = classLists(`:class="['text-primary-800', 'dark:text-primary-100']"`);
+
+        expect(coloursTheCoreCouldOverride(list ?? '')).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('reads an object binding as one list (#42 written as an object)', () => {
+        const [list] = classLists(
+            `:class="{ 'text-primary-800': a, 'dark:text-primary-100': a, 'font-bold': b }"`
+        );
+
+        expect(coloursTheCoreCouldOverride(list ?? '')).toEqual([
+            'text-primary-800',
+            'dark:text-primary-100',
+        ]);
+    });
+
+    it('leaves a size with a line height out of the colours', () => {
+        expect(coloursTheCoreCouldOverride("'text-sm/6 text-base-secondary'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-[13px]/5 text-base-muted'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-2xl/8 text-base-primary'")).toEqual([]);
+    });
+
+    it('leaves background positions and repeats out of the colours', () => {
+        expect(coloursTheCoreCouldOverride("'bg-top bg-(--x) dark:bg-surface'")).toEqual([
+            'dark:bg-surface',
+        ]);
+        expect(coloursTheCoreCouldOverride("'bg-bottom-left bg-surface'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'bg-repeat-x bg-surface'")).toEqual([]);
+    });
+
+    it('leaves decoration styles and thickness out of the colours', () => {
+        expect(coloursTheCoreCouldOverride("'decoration-wavy decoration-primary-600'")).toEqual([]);
+        expect(
+            coloursTheCoreCouldOverride("'decoration-from-font decoration-primary-600'")
+        ).toEqual([]);
+    });
+
+    it('leaves border spacing out of the colours', () => {
+        expect(coloursTheCoreCouldOverride("'border-spacing-2 border-default'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'border-spacing-x-4 border-default'")).toEqual([]);
+    });
+
+    it('leaves text shadows out of the text colour', () => {
+        expect(coloursTheCoreCouldOverride("'text-shadow-lg text-base-primary'")).toEqual([]);
+        expect(coloursTheCoreCouldOverride("'text-shadow-red-500 text-base-primary'")).toEqual([]);
     });
 
     it('lets the variable forms, sizes and a single colour per property through', () => {
