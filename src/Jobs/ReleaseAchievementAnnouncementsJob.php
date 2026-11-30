@@ -118,7 +118,7 @@ final class ReleaseAchievementAnnouncementsJob implements ShouldBeUnique, Should
             ksort($byMonth);
 
             foreach ($byMonth as $month => $entries) {
-                $this->queue((string) $month, $entries);
+                $this->queue($month, $entries);
             }
 
             if ($kept !== []) {
