@@ -84,6 +84,15 @@ function chooseSeason(event: Event): void {
     router.visit(urlFor(value === '' ? null : Number(value)), { preserveScroll: true });
 }
 
+/** A link to the season already shown changes nothing, so it counts nothing */
+function trackSeasonLink(target: number | null): void {
+    if (target === props.season) {
+        return;
+    }
+
+    trackFilter('season', target === null ? null : String(target));
+}
+
 function initials(name: string): string {
     return name
         .split(/\s+/u)
@@ -118,7 +127,7 @@ function initials(name: string): string {
                         "
                         :aria-current="season === null ? 'page' : undefined"
                         data-test="all-time"
-                        @click="trackFilter('season', null)"
+                        @click="trackSeasonLink(null)"
                     >
                         {{ t('achievements.leaderboard.allTime') }}
                     </Link>
@@ -132,7 +141,7 @@ function initials(name: string): string {
                         "
                         :aria-current="season === currentSeason ? 'page' : undefined"
                         data-test="current-season"
-                        @click="trackFilter('season', String(currentSeason))"
+                        @click="trackSeasonLink(currentSeason)"
                     >
                         {{ t('achievements.leaderboard.season', { season: currentSeason }) }}
                     </Link>

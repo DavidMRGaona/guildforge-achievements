@@ -58,6 +58,16 @@ describe('Achievements/Leaderboard usage', () => {
         expect(trackFilter).toHaveBeenNthCalledWith(2, 'season', null);
     });
 
+    it('reports nothing when the link of the season already shown is clicked', async () => {
+        const allTime = mount(Leaderboard, { props: { ...props, season: null }, global });
+        await allTime.find('[data-test="all-time"]').trigger('click');
+
+        const current = mount(Leaderboard, { props: { ...props, season: 2026 }, global });
+        await current.find('[data-test="current-season"]').trigger('click');
+
+        expect(trackFilter).not.toHaveBeenCalled();
+    });
+
     it('reports nothing when the page is drawn or its props change', async () => {
         const wrapper = mount(Leaderboard, { props, global });
 
