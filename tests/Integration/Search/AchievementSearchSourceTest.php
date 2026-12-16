@@ -83,7 +83,7 @@ final class AchievementSearchSourceTest extends ModuleTestCase
     public function test_switched_off_unreadable_and_sourceless_achievements_have_no_document(): void
     {
         $off = $this->achievement(['version' => 1, 'metric' => 'manual'], ['is_active' => false]);
-        $broken = $this->achievement('{not json');
+        $broken = $this->achievement('{"version":99}');
         $withoutSource = $this->achievement($this->countRule('kind_nobody_offers'));
 
         foreach ([$off, $broken, $withoutSource] as $achievement) {

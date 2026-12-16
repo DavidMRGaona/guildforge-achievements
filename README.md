@@ -207,7 +207,7 @@ El perfil lo dibuja el core, y solo después de que su regla de acceso (`Profile
 
 ### Búsqueda de la web (#71)
 
-`/buscar` encuentra los logros del catálogo (fuente `achievements.achievements`, grupo «Logros»). Es exactamente lo que `/logros` muestra a una persona sin sesión: activos y que se pueden conseguir ahora. Los secretos nunca entran en el índice, ni con su nombre real ni con el texto enmascarado. El resultado abre el catálogo en la tarjeta del logro (`/logros#logro-<id>`). La comprobación al leer (`ChecksSearchHits`) vuelve a aplicar la regla con cada página de resultados, así que nada se ve si el módulo se desactiva o un interruptor de los ajustes lo retira. El índice se actualiza al guardar o borrar un logro y al guardar los ajustes del módulo. Requiere el core 3.36 o posterior.
+`/buscar` encuentra los logros del catálogo (fuente `achievements.achievements`, grupo «Logros»). Es exactamente lo que `/logros` muestra a una persona sin sesión: activos y que se pueden conseguir ahora. Los secretos nunca entran en el índice, ni con su nombre real ni con el texto enmascarado. El resultado abre el catálogo en la tarjeta del logro (`/logros#logro-<id>`). La comprobación al leer (`ChecksSearchHits`) vuelve a aplicar la regla con cada página de resultados, así que nada se ve si el módulo se desactiva o un interruptor de los ajustes lo retira. El índice se actualiza al guardar o borrar un logro y al guardar los ajustes del módulo. Requiere el core 3.105 o posterior (`module.json`), que incluye `ChecksSearchHits`.
 
 ### Puntos, niveles y clasificación (#10)
 
