@@ -156,6 +156,7 @@ function progressText(progress: AchievementProgress): string {
                 <li
                     v-for="(item, index) in achievements"
                     :key="item.id ?? `masked-${index}`"
+                    :id="item.masked || !item.id ? undefined : `logro-${item.id.toLowerCase()}`"
                     class="flex min-w-0 gap-4 rounded-lg bg-surface p-4 shadow dark:shadow-depth"
                     :class="isHeld(item) ? 'ring-2 ring-primary-500/60' : ''"
                 >

@@ -13,6 +13,7 @@ use JsonException;
 use Modules\Achievements\Application\DTOs\AchievementsSettings;
 use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Domain\ValueObjects\LevelScale;
+use Modules\Achievements\Infrastructure\Search\RefreshesSearchDocuments;
 use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
 use Throwable;
 
@@ -118,6 +119,9 @@ final class ModuleAchievementsSettings implements AchievementsSettingsInterface
 
         // Through the module manager, so the configuration of this request sees the new values too
         $this->modules->updateSettings(new ModuleName(self::MODULE), $settings->toArray());
+
+        // What can be got follows these switches, and so what the search offers
+        RefreshesSearchDocuments::refreshAll();
     }
 
     public function progressEnabled(): bool

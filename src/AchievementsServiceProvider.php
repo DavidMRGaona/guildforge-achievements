@@ -13,6 +13,7 @@ use App\Application\Modules\DTOs\SlotRegistrationDTO;
 use App\Application\Profiles\Contracts\ProfileBadgeSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
+use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\SiteBlocks\Contracts\SiteBlockInterface;
 use App\Domain\Activity\Events\ActivityRecorded;
@@ -113,6 +114,8 @@ use Modules\Achievements\Infrastructure\Profiles\RecognitionsProfileStat;
 use Modules\Achievements\Infrastructure\Rarity\NightlyAchievementRarity;
 use Modules\Achievements\Infrastructure\Recognitions\Recognitions;
 use Modules\Achievements\Infrastructure\Recognitions\StarterRecognitionTypes;
+use Modules\Achievements\Infrastructure\Search\AchievementSearchSource;
+use Modules\Achievements\Infrastructure\Search\RefreshesSearchDocuments;
 use Modules\Achievements\Infrastructure\Services\ActivityLedger;
 use Modules\Achievements\Infrastructure\Settings\ModuleAchievementsSettings;
 use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
@@ -264,6 +267,7 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
         $this->showOnTheUserPage();
         $this->shareAccountTab();
         $this->keepMediaUsagesUpToDate();
+        RefreshesSearchDocuments::register();
         $this->registerSchedule();
 
         if ($this->app->runningInConsole()) {
@@ -289,6 +293,16 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
     public function registerMediaSources(): array
     {
         return [AchievementBadgeImageMediaSource::class];
+    }
+
+    /**
+     * The achievements of the catalogue in the site search (core ≥ 3.36).
+     *
+     * @return array<class-string<IndexedSearchSourceInterface>>
+     */
+    public function registerSearchSources(): array
+    {
+        return [AchievementSearchSource::class];
     }
 
     /**

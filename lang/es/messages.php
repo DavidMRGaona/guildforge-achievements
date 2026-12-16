@@ -18,6 +18,11 @@ return [
         ],
     ],
 
+    'search' => [
+        'label' => 'Logros',
+        'item' => 'Logro',
+    ],
+
     'secret' => [
         'name' => 'Logro secreto',
         'description' => 'Se descubre al conseguirlo.',
