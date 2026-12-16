@@ -2,12 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { trackFilter } from '@/utils/analytics';
 import Leaderboard from '../../resources/js/pages/Achievements/Leaderboard.vue';
+import type { LeaderboardEntry, LeaderboardViewerStatus } from '../../resources/js/types/achievements';
 
 vi.mock('@/utils/analytics', () => ({ trackFilter: vi.fn() }));
 
+const noPoints: LeaderboardViewerStatus = 'no_points';
+
 const props = {
-    entries: [],
-    viewer: { entry: null, status: 'no_points' },
+    entries: [] as LeaderboardEntry[],
+    viewer: { entry: null, status: noPoints },
     pagination: { page: 1, lastPage: 1, total: 0, perPage: 25 },
     currentSeason: 2026,
     season: 2025,

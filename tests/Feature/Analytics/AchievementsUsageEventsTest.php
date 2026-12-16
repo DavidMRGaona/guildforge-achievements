@@ -16,6 +16,8 @@ use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
 use Tests\Support\Activity\InMemoryActivitySource;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Analytics\FakeUsagePublisher;
 use Tests\Support\Analytics\InteractsWithUsageEvents;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Time\UsesUtcStorage;
@@ -61,7 +63,7 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
         $usage->assertRecorded('achievements.visibility.changed', ['hidden' => true]);
         $usage->assertNothingUndeclared();
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
 
         $this->putProfile(['hidden' => false, 'featured' => []]);
 
@@ -94,9 +96,9 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
         $this->putProfile(['hidden' => false, 'featured' => [$first, $second]]);
 
-        $usage->assertRecorded('achievements.featured.changed', ['featured_bucket' => 2]);
+        $usage->assertRecorded('achievements.featured.changed', ['featured_bucket' => '2-5']);
         $usage->assertNothingUndeclared();
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
     }
 
     public function test_the_same_featured_set_in_another_order_or_unchanged_records_nothing(): void
@@ -120,7 +122,7 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
         $this->putProfile(['hidden' => false, 'featured' => []]);
 
-        $usage->assertRecorded('achievements.featured.changed', ['featured_bucket' => 0]);
+        $usage->assertRecorded('achievements.featured.changed', ['featured_bucket' => '0']);
     }
 
     public function test_the_leaderboard_choice_from_the_profile_records_only_when_it_changes(): void
@@ -132,10 +134,10 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
         $this->putProfile(['hidden' => false, 'featured' => [], 'leaderboard' => false]);
         $usage->assertRecorded('achievements.leaderboard.changed', ['shown' => false]);
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
 
         $this->putProfile(['hidden' => false, 'featured' => []]);
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
         $usage->assertNothingUndeclared();
     }
 
@@ -158,19 +160,17 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
         $this->actingAs($this->ana)->put('/logros/preferencias', ['inLeaderboard' => false])->assertStatus(303);
 
         $usage->assertRecorded('achievements.leaderboard.changed', ['shown' => false]);
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
 
         $this->actingAs($this->ana)->put('/logros/preferencias', ['inLeaderboard' => false])->assertStatus(303);
         $this->actingAs($this->ana)->put('/logros/preferencias', [])->assertStatus(303);
 
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
 
         $this->actingAs($this->ana)->put('/logros/preferencias', ['inLeaderboard' => true])->assertStatus(303);
 
-        $this->assertSame(
-            [true],
-            array_values(array_map(static fn (array $event): mixed => $event['properties']['shown'] ?? null, array_slice($usage->recorded(), 1))),
-        );
+        $usage->assertRecorded('achievements.leaderboard.changed', ['shown' => true]);
+        $this->assertSame(2, $this->recordedCount($usage));
         $usage->assertNothingUndeclared();
         $this->assertTrue(app(AchievementPreferencesRepositoryInterface::class)->find((string) $this->ana->id)->inLeaderboard);
     }
@@ -193,7 +193,7 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
         $usage->assertRecorded('achievements.recognition.given', []);
         $usage->assertNothingUndeclared();
-        $this->assertCount(1, $usage->recorded());
+        $this->assertSame(1, $this->recordedCount($usage));
     }
 
     public function test_a_duplicate_or_refused_recognition_records_nothing(): void
@@ -208,6 +208,11 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
         $this->postRecognition($this->ana, $this->ana)->assertSessionHas('error');
 
         $usage->assertNothingRecorded();
+    }
+
+    private function recordedCount(FakeUsagePublisher $usage): int
+    {
+        return count($usage->recorded());
     }
 
     private function heldBy(UserModel $user): string
@@ -229,6 +234,9 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
         return $bob;
     }
 
+    /**
+     * @return TestResponse<Response>
+     */
     private function postRecognition(UserModel $giver, UserModel $receiver): TestResponse
     {
         return $this->actingAs($giver)->post(route('achievements.recognitions.store'), [

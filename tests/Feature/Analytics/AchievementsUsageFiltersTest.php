@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Modules\Achievements\Tests\Feature\Analytics;
 
 use Modules\Achievements\Application\DTOs\AchievementsSettings;
-use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Application\Services\AchievementRarityInterface;
+use Modules\Achievements\Application\Services\AchievementsSettingsInterface;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
 use Tests\Support\Analytics\UsageFilterTestCase;
