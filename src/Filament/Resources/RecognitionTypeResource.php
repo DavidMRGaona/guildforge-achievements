@@ -42,6 +42,8 @@ final class RecognitionTypeResource extends BaseResource
 
     protected static ?string $slug = 'tipos-de-reconocimiento';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     public static function getNavigationGroup(): string
     {
         return PanelNavigationGroup::People->getLabel();
