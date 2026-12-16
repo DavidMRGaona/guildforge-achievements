@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { trackFilter } from '@/utils/analytics';
 import Leaderboard from '../../resources/js/pages/Achievements/Leaderboard.vue';
-import type { LeaderboardEntry, LeaderboardViewerStatus } from '../../resources/js/types/achievements';
+import type {
+    LeaderboardEntry,
+    LeaderboardViewerStatus,
+} from '../../resources/js/types/achievements';
 
 vi.mock('@/utils/analytics', () => ({ trackFilter: vi.fn() }));
 
