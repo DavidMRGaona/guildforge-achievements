@@ -79,6 +79,17 @@ final class PanelSearchTest extends ModuleTestCase
         $this->assertSame([], $this->group($this->search('oculto'), AchievementResource::class));
     }
 
+    public function test_a_secret_name_is_masked_in_the_record_title_for_whoever_may_only_view(): void
+    {
+        $secret = $this->achievement($this->countRule(), ['name' => 'Estratega oculto', 'is_secret' => true]);
+
+        $this->assertSame('Estratega oculto', AchievementResource::getRecordTitle($secret));
+
+        $this->actingAs($this->userWith(AchievementPolicy::VIEW_ANY));
+
+        $this->assertSame((string) __('achievements::messages.secret.name'), AchievementResource::getRecordTitle($secret));
+    }
+
     public function test_a_challenge_is_found_by_its_name_and_a_viewer_gets_the_list_by_that_name(): void
     {
         $this->challenge(attributes: ['name' => 'Cien partidas']);

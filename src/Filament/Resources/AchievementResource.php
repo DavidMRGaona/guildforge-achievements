@@ -29,6 +29,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
@@ -100,6 +101,17 @@ final class AchievementResource extends BaseResource
         $query = parent::getGlobalSearchEloquentQuery();
 
         return self::canCreate() ? $query : $query->where('is_secret', false);
+    }
+
+    /**
+     * Every use of the record's title (page headings, breadcrumbs, the search's list fallback)
+     * shows the masked name, never a secret one to whoever cannot manage the catalogue
+     *
+     * @param  AchievementModel|null  $record
+     */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        return $record instanceof AchievementModel ? self::shownName($record) : parent::getRecordTitle($record);
     }
 
     /**
