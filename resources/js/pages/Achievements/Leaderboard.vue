@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import { Trophy } from '@lucide/vue';
 import HelpLink from '@/components/knowledge/HelpLink.vue';
+import { trackFilter } from '@/utils/analytics';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import type {
     LeaderboardEntry,
@@ -79,6 +80,7 @@ function urlFor(season: number | null, pageNumber = 1): string {
 function chooseSeason(event: Event): void {
     const value = (event.target as HTMLSelectElement).value;
 
+    trackFilter('season', value === '' ? null : value);
     router.visit(urlFor(value === '' ? null : Number(value)), { preserveScroll: true });
 }
 
@@ -116,6 +118,7 @@ function initials(name: string): string {
                         "
                         :aria-current="season === null ? 'page' : undefined"
                         data-test="all-time"
+                        @click="trackFilter('season', null)"
                     >
                         {{ t('achievements.leaderboard.allTime') }}
                     </Link>
@@ -129,6 +132,7 @@ function initials(name: string): string {
                         "
                         :aria-current="season === currentSeason ? 'page' : undefined"
                         data-test="current-season"
+                        @click="trackFilter('season', String(currentSeason))"
                     >
                         {{ t('achievements.leaderboard.season', { season: currentSeason }) }}
                     </Link>

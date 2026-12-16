@@ -1,14 +1,14 @@
 {
   "name": "achievements",
   "displayName": "Logros",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "repository": "DavidMRGaona/guildforge-achievements",
   "namespace": "Modules\\Achievements",
   "provider": "AchievementsServiceProvider",
   "description": "Logros, niveles y reconocimientos entre las personas de la asociación",
   "author": "GuildForge",
   "requires": {
-    "core": "^3.95.0",
+    "core": "^3.105.0",
     "php": ">=8.5",
     "laravel": ">=13.0",
     "filament": "^5.0"

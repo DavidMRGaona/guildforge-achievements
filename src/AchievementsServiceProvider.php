@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Achievements;
 
+use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
+use App\Application\Analytics\DTOs\UsageFilterDTO;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
@@ -115,6 +117,7 @@ use Modules\Achievements\Infrastructure\Recognitions\Recognitions;
 use Modules\Achievements\Infrastructure\Recognitions\StarterRecognitionTypes;
 use Modules\Achievements\Infrastructure\Services\ActivityLedger;
 use Modules\Achievements\Infrastructure\Settings\ModuleAchievementsSettings;
+use Modules\Achievements\Infrastructure\Support\AchievementUsageEvents;
 use Modules\Achievements\Infrastructure\Support\AchievementWarnings;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Jobs\EvaluateChallengesJob;
@@ -574,6 +577,39 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
     {
         return [
             new PagePrefixDTO(prefix: 'Achievements', module: $this->moduleName(), usesCoreLayout: true),
+        ];
+    }
+
+    /**
+     * @return list<UsageEventDefinitionDTO>
+     */
+    public function registerUsageEvents(): array
+    {
+        return AchievementUsageEvents::definitions();
+    }
+
+    /**
+     * The leaderboard's season (all time goes as «none»). The years are read the way every viewer
+     * sees them, with no account: the seasons with grants up to the nightly photo, only while
+     * seasons are on.
+     *
+     * @return list<UsageFilterDTO>
+     */
+    public function registerUsageFilters(): array
+    {
+        return [
+            UsageFilterDTO::fromData('season', 'Achievements/Leaderboard', function (): array {
+                $cut = $this->app->make(PointsCutoffInterface::class)->takenAt();
+
+                if (! $this->app->make(AchievementsSettingsInterface::class)->seasonsAndStreaksEnabled() || $cut === null) {
+                    return [];
+                }
+
+                return array_map(
+                    static fn (int $year): string => (string) $year,
+                    $this->app->make(AchievementPointsInterface::class)->seasons($cut),
+                );
+            }),
         ];
     }
 
