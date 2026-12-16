@@ -40,7 +40,7 @@ final class PanelSearchTest extends ModuleTestCase
         parent::setUp();
 
         $this->withoutStarterCatalogue();
-        $this->app->make(AchievementsSettingsInterface::class)->save(new AchievementsSettings(challenges: true, recognitions: true));
+        $this->app->make(AchievementsSettingsInterface::class)->save(new AchievementsSettings(recognitions: true, challenges: true));
         $this->app->forgetScopedInstances();
         $this->registerOnAdminPanel(resources: [AchievementResource::class, ChallengeResource::class, RecognitionTypeResource::class]);
         $this->actingAs($this->userWith(AchievementPolicy::MANAGE));
@@ -100,6 +100,17 @@ final class PanelSearchTest extends ModuleTestCase
         $result = $this->group($this->search('partidas'), ChallengeResource::class)[0];
 
         $this->assertSame(ChallengeResource::getUrl('index', ['search' => 'Cien partidas']), $result->url);
+    }
+
+    public function test_challenges_and_recognition_types_are_not_found_with_their_switch_off(): void
+    {
+        $this->challenge(attributes: ['name' => 'Cien partidas']);
+        RecognitionTypeModel::query()->create(['name' => 'Gran estrategia', 'icon' => 'target', 'colour' => 'teal', 'is_active' => true, 'audience' => 'both']);
+        $this->app->make(AchievementsSettingsInterface::class)->save(new AchievementsSettings(recognitions: false, challenges: false));
+        $this->app->forgetScopedInstances();
+
+        $this->assertSame([], $this->search('partidas'));
+        $this->assertSame([], $this->search('estrategia'));
     }
 
     public function test_a_recognition_type_is_found_by_its_name(): void

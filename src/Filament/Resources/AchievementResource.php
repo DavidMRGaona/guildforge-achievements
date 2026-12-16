@@ -94,7 +94,7 @@ final class AchievementResource extends BaseResource
      * The panel search looks at the same rows as the list, and only a secret achievement's name is
      * kept from whoever cannot manage the catalogue: for them a secret never matches
      *
-     * @return Builder<AchievementModel>
+     * @return Builder<Model>
      */
     public static function getGlobalSearchEloquentQuery(): Builder
     {
