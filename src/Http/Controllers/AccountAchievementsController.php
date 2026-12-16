@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Http\Controllers;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
 use Modules\Achievements\Domain\Repositories\AchievementPreferencesRepositoryInterface;
@@ -20,13 +21,24 @@ final class AccountAchievementsController extends Controller
     public function update(
         UpdateAccountAchievementsRequest $request,
         AchievementPreferencesRepositoryInterface $preferences,
+        UsagePublisherInterface $usage,
     ): RedirectResponse {
+        $userId = (string) $request->user()?->getAuthIdentifier();
+        $before = $preferences->find($userId);
+
         $preferences->saveChoices(
-            (string) $request->user()?->getAuthIdentifier(),
+            $userId,
             // The request refuses it while announcements are off
             announceRare: $request->announceRare(),
             inLeaderboard: $request->inLeaderboard(),
         );
+
+        // Usage event (core#943): only when the choice really changed
+        $appears = $request->inLeaderboard();
+
+        if ($appears !== null && $before->inLeaderboard !== $appears) {
+            $usage->record('achievements.leaderboard.changed', ['shown' => $appears]);
+        }
 
         return back(303);
     }

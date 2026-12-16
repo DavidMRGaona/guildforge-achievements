@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Http\Controllers;
 
+use App\Application\Analytics\Services\UsagePublisherInterface;
 use App\Application\Seo\DTOs\SeoPageDTO;
 use App\Application\Seo\Services\SeoMetadataFactoryInterface;
 use Illuminate\Http\RedirectResponse;
@@ -64,7 +65,7 @@ final class RecognitionsController extends Controller
         ]);
     }
 
-    public function store(GiveRecognitionRequest $request, RecognitionsInterface $recognitions, AchievementsSettingsInterface $settings): RedirectResponse
+    public function store(GiveRecognitionRequest $request, RecognitionsInterface $recognitions, AchievementsSettingsInterface $settings, UsagePublisherInterface $usage): RedirectResponse
     {
         abort_unless($settings->recognitionsEnabled(), 404);
         $giver = $request->user();
@@ -77,6 +78,11 @@ final class RecognitionsController extends Controller
             $request->string('receiver')->toString(),
             $request->string('type')->toString(),
         );
+
+        // Usage event (core#943): only a recognition really given, with no property: the types are the admin's data
+        if ($outcome === GiveRecognitionOutcome::Given) {
+            $usage->record('achievements.recognition.given');
+        }
 
         return match ($outcome) {
             GiveRecognitionOutcome::Given => back(303)->with('success', __('achievements::messages.recognitions.page.given')),
