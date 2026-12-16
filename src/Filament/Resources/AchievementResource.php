@@ -29,7 +29,9 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +68,8 @@ final class AchievementResource extends BaseResource
 
     protected static ?string $slug = 'logros';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     public static function getNavigationGroup(): string
     {
         return PanelNavigationGroup::People->getLabel();
@@ -84,6 +88,38 @@ final class AchievementResource extends BaseResource
     public static function getPluralModelLabel(): string
     {
         return __('achievements::messages.catalogue.model.plural');
+    }
+
+    /**
+     * The panel search looks at the same rows as the list, and only a secret achievement's name is
+     * kept from whoever cannot manage the catalogue: for them a secret never matches
+     *
+     * @return Builder<Model>
+     */
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        $query = parent::getGlobalSearchEloquentQuery();
+
+        return self::canCreate() ? $query : $query->where('is_secret', false);
+    }
+
+    /**
+     * Every use of the record's title (page headings, breadcrumbs, the search's list fallback)
+     * shows the masked name, never a secret one to whoever cannot manage the catalogue
+     *
+     * @param  AchievementModel|null  $record
+     */
+    public static function getRecordTitle(?Model $record): string|Htmlable|null
+    {
+        return $record instanceof AchievementModel ? self::shownName($record) : parent::getRecordTitle($record);
+    }
+
+    /**
+     * @param  AchievementModel  $record
+     */
+    public static function getGlobalSearchResultTitle(Model $record): string
+    {
+        return self::shownName($record);
     }
 
     public static function form(Schema $schema): Schema

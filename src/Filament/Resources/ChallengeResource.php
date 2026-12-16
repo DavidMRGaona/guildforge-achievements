@@ -52,6 +52,8 @@ final class ChallengeResource extends BaseResource
 
     protected static ?string $slug = 'retos';
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     public const string CLOSE_ACTION = 'closeChallenge';
 
     public static function getNavigationGroup(): string
