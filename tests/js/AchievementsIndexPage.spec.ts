@@ -47,6 +47,22 @@ describe('Achievements/Index', () => {
         expect(items[3]?.text()).toContain('Lo tiene el < 1 % de la gente activa');
     });
 
+    it('gives each named achievement an anchor for the search results, and a masked one none', () => {
+        const wrapper = mount(Index, {
+            props: {
+                achievements: [
+                    achievement({ id: 'A1B2' }),
+                    achievement({ id: 'S1', name: 'Logro secreto', masked: true }),
+                ],
+            },
+            global: { stubs },
+        });
+
+        const items = wrapper.findAll('[data-test="catalogue"] li');
+        expect(items[0]?.attributes('id')).toBe('logro-a1b2');
+        expect(items[1]?.attributes('id')).toBeUndefined();
+    });
+
     it('marks what the signed-in person holds', () => {
         const wrapper = mount(Index, {
             props: {
