@@ -4,7 +4,7 @@ Logros, puntos, niveles y retos entre las personas de la asociación.
 
 ## Requisitos
 
-- GuildForge core `^3.95.0` (la clasificación y los reconocimientos piden al core qué perfiles puede ver cada persona con `VisibleProfilesOrFailInterface::amongOrFail()`, que distingue un fallo de «nadie», desde 3.95; los retos para socios necesitan `AssociationMembersAmongInterface`, desde 3.88)
+- GuildForge core `^3.105.0` (los eventos de uso y el filtro de temporada necesitan la analítica de uso, desde 3.105; la clasificación y los reconocimientos piden al core qué perfiles puede ver cada persona con `VisibleProfilesOrFailInterface::amongOrFail()`, que distingue un fallo de «nadie», desde 3.95; los retos para socios necesitan `AssociationMembersAmongInterface`, desde 3.88)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -262,6 +262,23 @@ El módulo no depende del módulo de anuncios: todo va por los contratos de avis
 - **Aparecer en la clasificación** (`in_leaderboard`, encendido), siempre, para que cada cual pueda salirse antes de que se encienda; la usa la clasificación (#10; con puntos y clasificación encendidos, `leaderboardOn` = `leaderboardShown()`).
 
 Mientras la persona deba verificar su correo no hay pestaña. Cada interruptor se guarda al momento con `PUT /logros/preferencias` (`achievements.account.update`, `auth`, mismo límite que la sección del perfil: 20 por minuto y 200 por hora). Cada escritor de `achievements_preferences` escribe solo sus columnas, en una sola sentencia (`saveShowcase()` para ocultar y destacados, `saveChoices()` para la pestaña), así que ninguno devuelve a un valor viejo lo que cambió el otro. Pedir que se anuncie mientras los anuncios están apagados se rechaza con un error de validación, nunca con un guardado que no guarda. Una impersonación de solo lectura no guarda nada.
+
+## Analítica de uso
+
+El módulo declara sus eventos con `registerUsageEvents()` y los lanza desde el servidor con `UsagePublisherInterface::record()` (contrato en `docs/modules/usage-events.md` del core). Se lanzan al guardar, solo cuando algo cambió de verdad, y nada sale si la analítica está apagada, si se está impersonando o si la persona pide no ser rastreada. Las propiedades son solo valores cerrados, tramos o sí/no: nunca un logro, un nombre ni quién tiene qué. **Las concesiones no se registran nunca.**
+
+| Evento | Propiedades | Cuándo |
+|---|---|---|
+| `achievements.visibility.changed` | `hidden` (sí/no) | `PUT /logros/miembros/{handle}` cambia «ocultar mis logros» |
+| `achievements.leaderboard.changed` | `shown` (sí/no) | Cambia «aparecer en la clasificación», desde la pestaña de la cuenta (`PUT /logros/preferencias`) o desde la sección del perfil |
+| `achievements.featured.changed` | `featured_bucket` (tramo: 0, 1, 2-5) | Cambia el conjunto de logros destacados (otro orden no cuenta); solo cuántos, nunca cuáles |
+| `achievements.recognition.given` | ninguna | Un reconocimiento dado (`RecognitionsController::store`); un duplicado o uno rechazado no cuenta. Los tipos son datos de la administración y no salen |
+
+Guardar sin cambios no lanza nada. `/perfil*` no se mide nunca, así que los eventos que salen de la pestaña de la cuenta llevan la dirección fija del módulo (`/_server/achievements`); es lo esperado.
+
+Filtro `season` en `Achievements/Leaderboard` (`registerUsageFilters()`): los años de temporada que ofrece la página (los mismos que ve cualquiera, sin cuenta; vacío mientras las temporadas estén apagadas). «Todo el tiempo» se manda como `none`. La página llama a `trackFilter('season', …)` desde el selector y desde los enlaces de «todo el tiempo» y de la temporada actual, nunca desde un observador.
+
+No hay eventos de «logro visto» ni de «logro compartido»: no existe página de un logro suelto ni función de compartir, y la visita al catálogo ya la cuenta el core.
 
 ## Retos de la asociación
 
