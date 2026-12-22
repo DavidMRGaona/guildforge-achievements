@@ -92,7 +92,7 @@ final class ChallengeAnnouncementTest extends ModuleTestCase
         $items = $this->announcementsOf($this->bea);
         $this->assertCount(1, $items);
         $this->assertSame('Ana consiguió un logro de un reto en diciembre', $items[0]->title);
-        $this->assertSame('Ana: «Diciembre en la mesa»', $items[0]->body);
+        $this->assertSame('Ana: "Diciembre en la mesa"', $items[0]->body);
     }
 
     public function test_a_completion_found_later_is_told_under_the_month_it_was_found(): void

@@ -20,10 +20,10 @@ return [
     ],
 
     'recognitions' => [
-        'received' => ':person te ha reconocido: «:type»',
-        'received_anonymous' => 'Te han reconocido: «:type»',
+        'received' => ':person te ha reconocido: ":type"',
+        'received_anonymous' => 'Te han reconocido: ":type"',
         'subject_type' => 'Reconocimiento',
-        'prompt_one' => '¿Quieres reconocer a alguien de «:title»?',
+        'prompt_one' => '¿Quieres reconocer a alguien de ":title"?',
         'prompt_many' => '¿Quieres reconocer a alguien de tus últimas partidas?',
         'prompt_grouped' => '¿Quieres reconocer a alguien de tus últimas partidas?',
         'prompt_body' => 'Puedes hacerlo hasta el :date.',

@@ -44,7 +44,7 @@ return [
             'badge' => 'Insignia',
             'badge_description' => 'Cómo se ve el logro en el perfil, en la tarjeta y junto al nombre en el foro.',
             'rule' => 'Regla',
-            'rule_description' => 'Cuándo se concede solo. Al guardar, se concede sin avisos a quien ya la cumpla; lo concedido nunca se retira solo.',
+            'rule_description' => 'Cuándo se concede solo. Al guardar, se concede sin avisos a quien ya la cumpla. Lo concedido nunca se retira solo.',
         ],
 
         'fields' => [
@@ -62,11 +62,11 @@ return [
         ],
 
         'helpers' => [
-            'description' => 'Qué hay que hacer para conseguirlo. Habla de totales («10 partidas»), nunca de una partida concreta.',
+            'description' => 'Qué hay que hacer para conseguirlo. Habla de totales ("10 partidas"), nunca de una partida concreta.',
             'image' => 'Opcional: se ve en lugar del icono. Cuadrada, de 1 MB como mucho.',
             'points' => 'Cuentan para el nivel y la clasificación cuando estén encendidos.',
-            'is_secret' => 'Quien no lo tiene ve «Logro secreto», sin nombre ni regla. Solo se concede mientras los logros secretos estén encendidos en los ajustes.',
-            'is_active' => 'Un logro desactivado no se concede ni se enseña; quien ya lo tiene lo conserva.',
+            'is_secret' => 'Quien no lo tiene ve "Logro secreto", sin nombre ni regla. Solo se concede mientras los logros secretos estén encendidos en los ajustes.',
+            'is_active' => 'Un logro desactivado no se concede ni se enseña. Quien ya lo tiene lo conserva.',
         ],
 
         'status' => [
@@ -85,7 +85,7 @@ return [
         'delete' => [
             'description' => 'Nadie tiene este logro todavía. Se borra para siempre y no se puede deshacer. Si solo quieres que deje de concederse, desactívalo.',
             'confirmation' => 'Entiendo que el logro se borra para siempre',
-            'held_meanwhile' => 'Alguien lo acaba de conseguir; desactívalo en su lugar.',
+            'held_meanwhile' => 'Alguien lo acaba de conseguir. Desactívalo en su lugar.',
         ],
 
         'rule' => [
@@ -107,22 +107,22 @@ return [
                 'streak_per_season' => 'Dentro de cada temporada',
             ],
             'helpers' => [
-                'metric' => '«Solo a mano» no se concede nunca solo. «Personas distintas» y «Mentor» son logros de comunidad: solo se conceden con los logros de comunidad encendidos. «Mentor» se revisa cada noche y solo cuenta primeras partidas de hace más de 14 días. «Reconocimientos recibidos» cuenta, el día 1 de cada mes, los recibidos hasta el mes anterior.',
-                'recognition_type' => 'Para contar solo los de un tipo, como «Gran narración». Vacío, cuenta cualquiera.',
+                'metric' => '"Solo a mano" no se concede nunca solo. "Personas distintas" y "Mentor" son logros de comunidad: solo se conceden con los logros de comunidad encendidos. "Mentor" se revisa cada noche y solo cuenta primeras partidas de hace más de 14 días. "Reconocimientos recibidos" cuenta, el día 1 de cada mes, los recibidos hasta el mes anterior.',
+                'recognition_type' => 'Para contar solo los de un tipo, como "Gran narración". Vacío, cuenta cualquiera.',
                 'kind' => 'Solo salen los tipos con alguna fuente activa.',
                 'role' => 'Por ejemplo, jugar o dirigir. Sin papel, cuenta cualquiera.',
-                'with_role' => 'Qué papel tenían las personas que se cuentan: jugador, para «dirigir a 20 personas». Sin papel, cuenta cualquiera. En estos logros solo valen jugador y dirección.',
-                'distinct_key' => 'Por ejemplo, el sistema de juego: «3 sistemas distintos».',
+                'with_role' => 'Qué papel tenían las personas que se cuentan: jugador, para "dirigir a 20 personas". Sin papel, cuenta cualquiera. En estos logros solo valen jugador y dirección.',
+                'distinct_key' => 'Por ejemplo, el sistema de juego: "3 sistemas distintos".',
                 'attribute_key' => 'Para contar solo una parte: las partidas de un sistema, por ejemplo.',
                 'placement_max' => 'Para torneos: 1 es ganar y 3, subir al podio. Vacío, cualquier puesto.',
-                'basis' => 'Los de cuenta se cumplen solos con la fecha; los de socio, con cada año que informa el módulo de socios.',
+                'basis' => 'Los de cuenta se cumplen solos con la fecha, y los de socio, con cada año que informa el módulo de socios.',
                 'threshold' => 'Número de cosas, de valores distintos, de personas, de reconocimientos o de años.',
                 'threshold_per_month' => 'Actividades distintas que hacen falta en cada uno de esos meses. Con 1 basta una al mes.',
-                'window' => 'Una temporada es un año natural. Por temporada, se vuelve a conseguir cada año y la concesión guarda el año («Temporada 2027»).',
+                'window' => 'Una temporada es un año natural. Por temporada, se vuelve a conseguir cada año y la concesión guarda el año ("Temporada 2027").',
                 'window_streak' => 'Meses naturales seguidos con actividad. Un mes sin ella corta la racha.',
                 'metric_locked' => 'Alguien ya tiene este logro, así que no se puede cambiar qué se mide: lo que ven los demás de cada concesión depende de ello. Si necesitas otra cosa, crea un logro nuevo.',
                 'window_locked' => 'Alguien ya tiene este logro, así que no se puede cambiar cuándo cuenta: las concesiones de un logro por temporada guardan su año y las de los demás, no. Si necesitas otro, crea un logro nuevo.',
-                'streak_months' => 'De 2 a 36 meses; dentro de una temporada, 12 como mucho.',
+                'streak_months' => 'De 2 a 36 meses. Dentro de una temporada, 12 como mucho.',
                 'streak_per_season' => 'La racha empieza de cero cada año y se puede conseguir una vez por temporada. Sin marcar, se consigue una sola vez.',
             ],
             'windows' => [
@@ -181,7 +181,7 @@ return [
                 'people' => 'Personas distintas: :threshold',
                 'with_role' => 'con :role',
                 'recognitions' => 'Reconocimientos recibidos: :threshold',
-                'recognitions_of_type' => 'Reconocimientos «:type» recibidos: :threshold',
+                'recognitions_of_type' => 'Reconocimientos ":type" recibidos: :threshold',
                 'mentor' => 'Primeras partidas dirigidas: :threshold',
             ],
         ],
@@ -290,7 +290,7 @@ return [
             'achievement' => 'Logro',
             'achievement_helper' => 'Solo salen los logros activos que la cuenta aún no tiene.',
             'reason' => 'Motivo',
-            'reason_helper' => 'Opcional. Queda en el historial; la persona no lo ve.',
+            'reason_helper' => 'Opcional. Queda en el historial y la persona no lo ve.',
             'notify' => 'Avisar a la persona',
             'notify_helper' => 'Le llega un aviso de que lo ha conseguido. Si el logro es raro y la persona lo permite, sale además en el resumen mensual de logros de quien puede ver su perfil.',
             'season' => 'Temporada',
@@ -305,7 +305,7 @@ return [
             'heading' => 'Retirar el logro',
             'description' => 'La persona deja de tenerlo. No volverá a concederse solo, ni en lote: solo si alguien lo concede a mano otra vez. Queda en el historial con tu nombre y el motivo.',
             'reason' => 'Motivo',
-            'reason_helper' => 'Obligatorio. Queda en el historial; la persona no lo ve.',
+            'reason_helper' => 'Obligatorio. Queda en el historial y la persona no lo ve.',
             'confirmation' => 'Entiendo que la persona dejará de tener este logro',
             'submit' => 'Retirar',
             'done' => 'Logro retirado.',
@@ -332,14 +332,14 @@ return [
                 'notify' => 'Con aviso a cada persona (lo concedido en lote nunca sale en el resumen mensual de logros raros)',
             ],
             'reason' => 'Motivo',
-            'reason_helper' => 'Opcional. El mismo para todas las concesiones; la persona no lo ve.',
+            'reason_helper' => 'Opcional. El mismo para todas las concesiones, y la persona no lo ve.',
             'confirmation' => 'Entiendo que se concederá a todas esas personas y que cada concesión solo se retira a mano, una a una',
             'submit' => 'Conceder en lote',
             'preview' => [
                 'people' => '{0} No hay nadie nuevo a quien concederlo.|{1} Se concederá a :count persona.|[2,*] Se concederá a :count personas.',
                 'held' => '{1} :count ya lo tiene y se queda como está.|[2,*] :count ya lo tienen y se quedan como están.',
                 'revoked' => '{1} A :count se le retiró y no se le vuelve a dar en lote.|[2,*] A :count se les retiró y no se les vuelve a dar en lote.',
-                'privacy' => 'Después, «Personas que lo tienen» y el historial nombrarán a quienes lo reciban, es decir, a quien participó.',
+                'privacy' => 'Después, "Personas que lo tienen" y el historial nombrarán a quienes lo reciban, es decir, a quien participó.',
             ],
             'done' => '{0} No se ha concedido a nadie nuevo.|{1} Concedido a :count persona.|[2,*] Concedido a :count personas.',
             'partial' => '{0} Ha fallado antes de conceder nada. Vuelve a intentarlo en un momento.|{1} Se ha concedido a :count persona y después ha fallado. Vuelve a intentarlo: no se repite a quien ya lo tiene.|[2,*] Se ha concedido a :count personas y después ha fallado. Vuelve a intentarlo: no se repite a quien ya lo tiene.',
@@ -361,14 +361,14 @@ return [
 
     'recalculate' => [
         'complete' => ':type: leídos: :subjects · actualizados: :changed · retirados: :removed',
-        'missing' => ':type: no hay ninguna fuente activa de este tipo; no se ha cambiado nada',
-        'failed' => ':type: la fuente ha fallado (leídos: :subjects · actualizados: :changed); se guarda lo leído y no se retira nada',
-        'cycle' => ':type: el historial vuelve a una página ya leída (leídos: :subjects · actualizados: :changed); se para aquí y no se retira nada',
+        'missing' => ':type: no hay ninguna fuente activa de este tipo, así que no se ha cambiado nada',
+        'failed' => ':type: la fuente ha fallado (leídos: :subjects · actualizados: :changed). Se guarda lo leído y no se retira nada',
+        'cycle' => ':type: el historial vuelve a una página ya leída (leídos: :subjects · actualizados: :changed). Se para aquí y no se retira nada',
         'no_sources' => 'No hay ninguna fuente de actividad activa.',
         'dry_run' => 'Simulación: no se ha guardado nada.',
         'source_alone' => '--source no se combina con --user ni con --achievement: esas opciones evalúan con el registro tal como está, sin leer las fuentes.',
-        'invalid_user' => '«:user» no es el id de una cuenta.',
-        'unknown_achievement' => 'No existe ningún logro con el id «:achievement».',
+        'invalid_user' => '":user" no es el id de una cuenta.',
+        'unknown_achievement' => 'No existe ningún logro con el id ":achievement".',
         'settings_unreadable' => 'Los ajustes del módulo no se han podido leer: no se ha evaluado ni concedido nada.',
         'not_evaluated' => 'Este logro no se evalúa ahora (:status): no se ha concedido nada.',
         'evaluated' => 'Evaluadas: :users personas · logros: :achievements · concedidos: :granted (sin avisos)',
@@ -419,13 +419,13 @@ return [
         ],
 
         'helpers' => [
-            'progress' => 'Cada persona ve cuánto le falta para un logro («7 de 10»).',
+            'progress' => 'Cada persona ve cuánto le falta para un logro ("7 de 10").',
             'rarity' => 'Muestra qué parte de la gente activa tiene cada logro.',
             'secrets' => 'Hay logros que no se enseñan hasta conseguirlos.',
             'seasons_and_streaks' => 'Logros que se repiten cada temporada y rachas de meses seguidos.',
             'community' => 'Logros por jugar con gente distinta y dirigir a muchas personas. Solo se cuentan personas, nunca se dice quiénes.',
             'bulk_grants' => 'Quien pueda conceder logros puede darlos a varias personas a la vez.',
-            'announcements' => 'Un resumen mensual, el día 1, de los logros poco frecuentes y de los de retos que consiguió otra persona el mes anterior, si esa persona lo permite en su pestaña «Logros».',
+            'announcements' => 'Un resumen mensual, el día 1, de los logros poco frecuentes y de los de retos que consiguió otra persona el mes anterior, si esa persona lo permite en su pestaña "Logros".',
             'announcements_rarity_threshold' => 'Solo se anuncian los logros que tiene menos de este porcentaje de la gente activa. Los de retos se anuncian siempre.',
             'points' => 'Cada logro da puntos.',
             'levels' => 'Los puntos suben de nivel. Necesita los puntos encendidos.',
@@ -455,7 +455,7 @@ return [
     'profile' => [
         'section' => [
             'label' => 'Logros',
-            'description' => 'Los logros que tienes, con su fecha y lo raros que son; tú ves también los que te faltan.',
+            'description' => 'Los logros que tienes, con su fecha y lo raros que son. Tú ves también los que te faltan.',
         ],
         'count' => [
             'label' => 'Logros',
@@ -535,7 +535,7 @@ return [
         ],
 
         'helpers' => [
-            'description' => 'Se ve en la web. Habla del objetivo común («40 partidas entre todos»), nunca de una partida concreta.',
+            'description' => 'Se ve en la web. Habla del objetivo común ("40 partidas entre todos"), nunca de una partida concreta.',
             'ends_on' => 'Al menos 28 días, contando el primero y el último. Los días van de 0:00 del primero a 23:59 del último, en la hora de la asociación. Lo que se registre tarde aún cuenta durante 30 días.',
             'audience' => 'Solo con socios, cuenta solo lo que hacen las personas que son socias cuando se cuenta.',
             'reward' => 'Un logro activo, no secreto, que se conceda a mano y no se repita cada temporada. Al cumplirse el reto, lo recibe cada persona que contribuyó. En un reto para socios, verlo en un perfil ya insinúa que esa persona es socia.',

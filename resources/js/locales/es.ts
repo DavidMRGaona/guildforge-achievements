@@ -16,14 +16,14 @@ export default {
             thisSeason: 'Temporada {season}',
             seasonsGot: 'Conseguido en {seasons}',
             featured: 'Destacado',
-            feature: 'Destacar «{name}»',
+            feature: 'Destacar "{name}"',
             featuredFull: 'Ya tienes {max} destacados: quita uno para destacar otro.',
             featuredChosen:
                 'Destacas {count} de {max} junto a tu nombre. Pulsa la estrella de un logro para cambiarlo.',
             featuredAuto:
                 'Junto a tu nombre salen tus {max} logros más raros. Pulsa la estrella de un logro para elegirlos tú.',
-            featuredAdded: '«{name}» destacado.',
-            featuredRemoved: '«{name}» ya no está destacado.',
+            featuredAdded: '"{name}" destacado.',
+            featuredRemoved: '"{name}" ya no está destacado.',
             showToOthers: 'Mostrar mis logros a los demás',
             shownHelp:
                 'Quien puede ver tu perfil ve tus logros, su número y los destacados junto a tu nombre.',
@@ -114,8 +114,8 @@ export default {
             count: '{points} punto | {points} puntos',
             season: '{points} en la temporada {season}',
             level: 'Nivel {number} · {name}',
-            toNext: 'Hacia el nivel «{name}»',
-            missing: 'Te faltan {points} para «{name}».',
+            toNext: 'Hacia el nivel "{name}"',
+            missing: 'Te faltan {points} para "{name}".',
             seeLeaderboard: 'Ver la clasificación',
         },
         leaderboard: {
@@ -143,7 +143,7 @@ export default {
             unavailable:
                 'La clasificación no está disponible ahora mismo. Se actualiza cada noche: vuelve a probar más tarde.',
             explained:
-                'Los puntos salen de los logros que tiene cada persona y se actualizan cada noche; los tuyos, al momento. Los logros secretos que tú no tienes no se suman aquí, salvo que su dueño los haya destacado.',
+                'Los puntos salen de los logros que tiene cada persona y se actualizan cada noche, y los tuyos, al momento. Los logros secretos que tú no tienes no se suman aquí, salvo que su dueño los haya destacado.',
             pagesLabel: 'Páginas de la clasificación',
             previous: 'Anterior',
             next: 'Siguiente',
@@ -161,7 +161,7 @@ export default {
                 'Ahora mismo no se puede mostrar a quién puedes reconocer. Vuelve a probar más tarde.',
             closesOn: 'Hasta el {date}',
             choose: 'Reconocer a {name}',
-            given: 'Le diste «{type}»',
+            given: 'Le diste "{type}"',
             receivedTitle: 'Lo que has recibido',
             receivedEmpty: 'Todavía no has recibido ningún reconocimiento.',
             givenTitle: 'Lo que has dado',
@@ -170,18 +170,18 @@ export default {
             to: 'Para {name}',
             someone: 'Una persona sin nombre público',
             remove: 'Quitar',
-            removeLabel: 'Quitar «{type}» de {name}',
-            removeLabelNameless: 'Quitar «{type}» de {month}, de una persona sin nombre público',
+            removeLabel: 'Quitar "{type}" de {name}',
+            removeLabelNameless: 'Quitar "{type}" de {month}, de una persona sin nombre público',
             removeTitle: 'Quitar el reconocimiento',
             removeMessage:
-                'Se quita «{type}» para siempre: deja de contar y desaparece también para quien lo dio.',
+                'Se quita "{type}" para siempre: deja de contar y desaparece también para quien lo dio.',
             removeUnderstood: 'Entiendo que no se puede deshacer',
             cancel: 'Cancelar',
             privacy:
                 'Quien recibe un reconocimiento ve quién se lo dio. Los demás solo ven cuántos tiene de cada tipo, contados hasta el mes anterior, nunca de qué partida.',
             section: {
                 ownerEmpty: 'Todavía no has recibido reconocimientos.',
-                ownerNote: 'Tú ves lo recibido al momento; los demás, hasta el mes anterior.',
+                ownerNote: 'Tú ves lo recibido al momento, y los demás, hasta el mes anterior.',
                 seeAll: 'Ver los tuyos',
             },
             saveFailed: 'No se ha podido guardar. Inténtalo de nuevo.',

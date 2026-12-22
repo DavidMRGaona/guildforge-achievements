@@ -77,7 +77,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
 
         $items = $this->bellOf($this->ana, AchievementNoticeCategories::EARNED);
         $this->assertCount(1, $items);
-        $this->assertSame('Has conseguido «Veterano de la mesa»', $items[0]->title);
+        $this->assertSame('Has conseguido "Veterano de la mesa"', $items[0]->title);
         $this->assertSame('Una descripción', $items[0]->body);
         $this->assertSame('/miembros/'.$this->handleOf($this->ana), $items[0]->url);
         $this->assertSame('trophy', $items[0]->icon);
@@ -106,7 +106,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
     {
         $this->earn($this->ana, $this->manualAchievement('El dado maldito', secret: true));
 
-        $this->assertSame('Has conseguido «El dado maldito»', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
+        $this->assertSame('Has conseguido "El dado maldito"', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
     }
 
     public function test_many_grants_of_one_evaluation_become_one_notice(): void
@@ -128,7 +128,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
         $this->assertCount(1, $items);
         $this->assertSame(1, $items[0]->count);
         $this->assertSame('Has conseguido 3 logros', $items[0]->title);
-        $this->assertSame('«Primera», «Segunda» y «Tercera»', $items[0]->body);
+        $this->assertSame('"Primera", "Segunda" y "Tercera"', $items[0]->body);
         $this->assertSame(0, DB::table('achievements_pending_notices')->where('kind', 'earned')->count());
 
         // Delivering again tells nothing twice
@@ -164,7 +164,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
 
         $items = $this->bellOf($this->ana, AchievementNoticeCategories::EARNED);
         $this->assertCount(1, $items);
-        $this->assertSame('Has conseguido «Se queda»', $items[0]->title);
+        $this->assertSame('Has conseguido "Se queda"', $items[0]->title);
         $this->assertNotSame('', $kept->id);
     }
 
@@ -217,7 +217,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
         $channels->forgetDrivers();
         $this->deliver($this->ana);
 
-        $this->assertSame('Has conseguido «Primera»', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
+        $this->assertSame('Has conseguido "Primera"', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
         $this->assertSame(0, DB::table('achievements_pending_notices')->where('kind', 'earned')->count());
     }
 
@@ -243,7 +243,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
         $this->app->instance(AchievementRepositoryInterface::class, $real);
         $this->deliver($this->ana);
 
-        $this->assertSame('Has conseguido «Primera»', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
+        $this->assertSame('Has conseguido "Primera"', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
     }
 
     private function deliver(UserModel $user): void

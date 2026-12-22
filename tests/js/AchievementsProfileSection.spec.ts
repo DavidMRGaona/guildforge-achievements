@@ -69,7 +69,7 @@ describe('AchievementsProfileSection', () => {
         expect(wrapper.find('a[href="/logros"]').text()).toBe('Ver todos los logros');
     });
 
-    it('shows a rarity under one percent as «< 1 %»', () => {
+    it('shows a rarity under one percent as "< 1 %"', () => {
         const wrapper = mount(AchievementsProfileSection, {
             props: { earned: [earned({ rarity: 0 })], showsRarity: true, catalogueUrl: '/logros' },
         });
@@ -326,7 +326,7 @@ describe('AchievementsProfileSection points', () => {
             },
         });
 
-        expect(wrapper.text()).toContain('Te faltan 15 puntos para «Habitual».');
+        expect(wrapper.text()).toContain('Te faltan 15 puntos para "Habitual".');
         void wrapper.find('[data-test="leaderboard-switch"]').trigger('click');
 
         expect(router.put).toHaveBeenCalledWith(

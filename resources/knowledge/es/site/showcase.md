@@ -8,7 +8,7 @@ order: 41
 keywords: [destacar, destacados, estrella, junto a mi nombre, insignias, foro, tarjeta, perfil, ocultar, ocultar logros, esconder, privacidad, mostrar mis logros, sección de logros]
 related: [achievements.site.achievements, achievements.site.privacy, core.site.public-profile]
 ---
-Junto a tu nombre, en tu perfil público, en tu tarjeta y en el foro, salen hasta tres logros destacados. Si no eliges ninguno, salen tus tres logros más raros, sin contar los secretos; si la asociación ha apagado la rareza, los tres más recientes.
+Junto a tu nombre, en tu perfil público, en tu tarjeta y en el foro, salen hasta tres logros destacados. Si no eliges ninguno, salen tus tres logros más raros, sin contar los secretos. Si la asociación ha apagado la rareza, los tres más recientes.
 
 ## Elegir tus destacados
 
@@ -34,7 +34,7 @@ Si no quieres la sección en tu perfil pero sí los destacados junto a tu nombre
 ## Lo que ven los demás
 
 - **Solo los destacados que eliges.** Nadie ve tus logros secretos salvo los que destacas. A quien no tiene uno de tus secretos solo le sale cuántos tienes.
-- **Al día siguiente.** Un logro que consigues hoy sale destacado junto a tu nombre desde mañana, después de la actualización de la noche, para todo el mundo, también para ti. En tu sección, la marca «Destacado» sale al momento. Quitar una estrella u ocultar tus logros se ve enseguida.
+- **Al día siguiente.** Un logro que consigues hoy sale destacado junto a tu nombre desde mañana, después de la actualización de la noche, para todo el mundo, también para ti. En tu sección, la marca "Destacado" sale al momento. Quitar una estrella u ocultar tus logros se ve enseguida.
 - **Solo quien puede ver tu perfil.** Los destacados junto a tu nombre en el foro y en tu tarjeta solo los ve quien puede ver tu perfil.
 - **Sin fechas.** Los destacados no llevan fecha. En tu sección, los demás solo ven el mes y el año de cada logro.
 

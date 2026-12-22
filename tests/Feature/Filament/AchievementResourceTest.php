@@ -472,7 +472,7 @@ final class AchievementResourceTest extends ModuleTestCase
 
         Livewire::test(EditAchievement::class, ['record' => $achievement->getKey()])
             ->callAction(DeleteAction::class, ['confirmation' => true])
-            ->assertNotified('Alguien lo acaba de conseguir; desactívalo en su lugar.');
+            ->assertNotified('Alguien lo acaba de conseguir. Desactívalo en su lugar.');
         // The grant made here rolls back with the deletion; another process's would stay
         $this->assertNotNull($achievement->fresh());
     }

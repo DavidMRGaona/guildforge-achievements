@@ -25,13 +25,13 @@ Pulsa **Guardar** para aplicar los cambios.
 
 ## Logros
 
-- **Progreso visible**: cada persona ve en su perfil cuánto le falta para cada logro («7 de 10»). Solo lo ve ella.
+- **Progreso visible**: cada persona ve en su perfil cuánto le falta para cada logro ("7 de 10"). Solo lo ve ella.
 - **Rareza**: enseña qué parte de la gente activa tiene cada logro. Apagada no se enseña en ningún sitio, pero se sigue calculando cada noche, porque esa misma foto decide lo que ven los demás de cada perfil.
-- **Logros secretos**: apagados, los logros secretos no se conceden y siguen saliendo como «Logro secreto».
+- **Logros secretos**: apagados, los logros secretos no se conceden y siguen saliendo como "Logro secreto".
 - **Temporadas y rachas**: logros que se repiten cada año y rachas de meses seguidos. Apagadas, esos logros no se conceden, ni solos ni a mano.
 - **Logros de comunidad**: jugar con muchas personas distintas, dirigir a muchas o dirigir la primera partida de alguien (**Mentor**). Solo se cuentan personas.
-- **Concesión en lote**: viene apagada. Encendida, quien puede conceder logros puede darlos a todas las personas que participaron en algo, y por tanto ve quién participó. Lo explica la guía «Conceder y retirar logros a mano».
-- **Retos**: vienen apagados. Lo explica la guía «Retos de la asociación».
+- **Concesión en lote**: viene apagada. Encendida, quien puede conceder logros puede darlos a todas las personas que participaron en algo, y por tanto ve quién participó. Lo explica la guía "Conceder y retirar logros a mano".
+- **Retos**: vienen apagados. Lo explica la guía "Retos de la asociación".
 
 ## Anuncios
 
@@ -46,21 +46,21 @@ Si apagas los anuncios, lo que esperaba al próximo resumen se descarta y no se 
 Vienen apagados.
 
 - **Puntos**: cada logro da los puntos que tenga en su ficha.
-- **Niveles**: los puntos suben de nivel. Necesita los puntos. Al encenderlo sale la lista **Niveles**: cada nivel tiene un **Nombre** (hasta 40 caracteres) y los puntos **Desde** los que empieza. Hay entre 2 y 20 niveles; el primero empieza en 0 y cada uno necesita más puntos que el anterior. Hay seis de partida: Primeros pasos (0), Aprendiz (20), Habitual (50), Pilar del grupo (100), Referente (175) y Leyenda (275). Mientras no los cambies, sus nombres siguen el idioma del sitio.
+- **Niveles**: los puntos suben de nivel. Necesita los puntos. Al encenderlo sale la lista **Niveles**: cada nivel tiene un **Nombre** (hasta 40 caracteres) y los puntos **Desde** los que empieza. Hay entre 2 y 20 niveles. El primero empieza en 0 y cada uno necesita más puntos que el anterior. Hay seis de partida: Primeros pasos (0), Aprendiz (20), Habitual (50), Pilar del grupo (100), Referente (175) y Leyenda (275). Mientras no los cambies, sus nombres siguen el idioma del sitio.
 - **Clasificación**: una página con quién tiene más puntos, solo para cuentas con sesión. Necesita los puntos.
 
 ## Reconocimientos
 
-- **Reconocimientos entre personas**: quienes juegan juntos en una partida o una campaña (no en torneos) se reconocen lo bueno, como «Gran narración». Viene apagado. Apagado, desaparece de la web y nadie puede dar más, pero lo ya dado se guarda.
+- **Reconocimientos entre personas**: quienes juegan juntos en una partida o una campaña (no en torneos) se reconocen lo bueno, como "Gran narración". Viene apagado. Apagado, desaparece de la web y nadie puede dar más, pero lo ya dado se guarda.
 - **Plazo para reconocer**: los días, contados desde el día de la partida o de la campaña, en los que se puede hacer. Son 14 por defecto.
 
 Los tipos y cómo borrar un reconocimiento están en la guía **Reconocimientos** del panel.
 
 ## Tipos de actividad
 
-Cada tipo (partidas, campañas, torneos, eventos, mensajes del foro…) tiene su interruptor. Un tipo apagado deja de contar para los logros y los retos, pero la actividad se sigue registrando y lo concedido no se retira. Sus logros salen como «Tipo apagado» en el catálogo. Al volver a encenderlo, se evalúa otra vez a todo el mundo, sin avisos.
+Cada tipo (partidas, campañas, torneos, eventos, mensajes del foro…) tiene su interruptor. Un tipo apagado deja de contar para los logros y los retos, pero la actividad se sigue registrando y lo concedido no se retira. Sus logros salen como "Tipo apagado" en el catálogo. Al volver a encenderlo, se evalúa otra vez a todo el mundo, sin avisos.
 
-Un tipo solo cuenta si algún módulo instalado lo registra. Sin ese módulo, sus logros salen como «Sin fuente».
+Un tipo solo cuenta si algún módulo instalado lo registra. Sin ese módulo, sus logros salen como "Sin fuente".
 
 ## Lo que pasa cada noche
 
@@ -96,10 +96,10 @@ Para volver a crear los logros del catálogo inicial que falten:
 php artisan achievements:install-starter-catalogue
 ```
 
-Solo crea los que no existen; los que editaste se quedan como están, y uno que borraste vuelve desactivado.
+Solo crea los que no existen. Los que editaste se quedan como están, y uno que borraste vuelve desactivado.
 
 ## Si algo no sale bien
 
 - **No se concede nada y el panel no da error.** Si los ajustes no se pueden leer, no se evalúa nada hasta que vuelvan a poder leerse, y queda apuntado en el registro de errores.
-- **Un logro sale como «Sin fuente» o «Tipo apagado».** Habilita el módulo que registra esa actividad o enciende su tipo aquí.
+- **Un logro sale como "Sin fuente" o "Tipo apagado".** Habilita el módulo que registra esa actividad o enciende su tipo aquí.
 - **Los demás no ven nada de los logros.** En una instalación nueva, lo que ven los demás llega con la primera foto, a las 03:30.

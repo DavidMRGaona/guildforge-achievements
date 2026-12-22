@@ -24,7 +24,7 @@ En **Logros**, pulsa **Ver la clasificación**. Enseña quién tiene más puntos
 
 [[action:achievements.index|Ir a Logros]]
 
-En ella solo salen los perfiles que tú puedes ver, con su nombre público y los puntos que tú puedes ver de cada uno, y tu puesto se cuenta solo entre ellos. Si hay empate, comparten puesto. Quien no tiene puntos que tú puedas ver no sale. No salen las cuentas desactivadas o anonimizadas, las que no tienen nombre público, quien oculta sus logros ni quien ha elegido no salir. Tu propia fila sale con tus puntos de ahora; si no sales, la página te dice por qué.
+En ella solo salen los perfiles que tú puedes ver, con su nombre público y los puntos que tú puedes ver de cada uno, y tu puesto se cuenta solo entre ellos. Si hay empate, comparten puesto. Quien no tiene puntos que tú puedas ver no sale. No salen las cuentas desactivadas o anonimizadas, las que no tienen nombre público, quien oculta sus logros ni quien ha elegido no salir. Tu propia fila sale con tus puntos de ahora. Si no sales, la página te dice por qué.
 
 ## Salir de la clasificación
 
@@ -44,6 +44,6 @@ Mientras haya clasificación, también puedes apagarlo en la sección **Logros**
 
 ## Si algo no sale bien
 
-- **No ves «Ver la clasificación».** La asociación tiene apagados los puntos o la clasificación, no has iniciado sesión o tienes pendiente verificar tu email.
+- **No ves "Ver la clasificación".** La asociación tiene apagados los puntos o la clasificación, no has iniciado sesión o tienes pendiente verificar tu email.
 - **La clasificación no está disponible.** Se actualiza cada noche: vuelve a probar más tarde.
 - **No sales en la clasificación.** La página te dice por qué: no tienes puntos en ese periodo, ocultas tus logros, has elegido no salir, no tienes un nombre público o tu cuenta todavía no tiene perfil público.
