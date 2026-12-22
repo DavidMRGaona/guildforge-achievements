@@ -14,7 +14,7 @@ return [
     ],
     'welcome_profile_completed' => [
         'name' => 'Perfil completo',
-        'description' => 'Completa tu perfil público: nombre, avatar y «Sobre mí».',
+        'description' => 'Completa tu perfil público: nombre, avatar y "Sobre mí".',
     ],
     'welcome_first_forum_post' => [
         'name' => 'Primer mensaje',

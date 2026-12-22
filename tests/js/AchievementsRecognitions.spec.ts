@@ -162,7 +162,7 @@ describe('Achievements/Recognitions', () => {
             global: { stubs },
         });
 
-        expect(wrapper.find('[data-test="given"]').text()).toBe('Le diste «Gran narración»');
+        expect(wrapper.find('[data-test="given"]').text()).toBe('Le diste "Gran narración"');
         expect(wrapper.findAll('[data-test="type"]')).toHaveLength(0);
     });
 
@@ -282,7 +282,7 @@ describe('Achievements/Recognitions', () => {
         });
 
         expect(wrapper.find('[data-test="remove"]').attributes('aria-label')).toBe(
-            'Quitar «Gran narración» de diciembre de 2026, de una persona sin nombre público'
+            'Quitar "Gran narración" de diciembre de 2026, de una persona sin nombre público'
         );
     });
 
@@ -293,7 +293,7 @@ describe('Achievements/Recognitions', () => {
         });
 
         expect(wrapper.find('[data-test="remove"]').attributes('aria-label')).toBe(
-            'Quitar «Gran narración» de Ana'
+            'Quitar "Gran narración" de Ana'
         );
     });
 

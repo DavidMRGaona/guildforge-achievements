@@ -16,14 +16,14 @@ export default {
             thisSeason: 'Season {season}',
             seasonsGot: 'Got in {seasons}',
             featured: 'Featured',
-            feature: 'Feature «{name}»',
+            feature: 'Feature "{name}"',
             featuredFull: 'You already feature {max}: remove one to feature another.',
             featuredChosen:
                 'You feature {count} of {max} next to your name. Press an achievement’s star to change them.',
             featuredAuto:
                 'Your {max} rarest achievements show next to your name. Press an achievement’s star to choose them yourself.',
-            featuredAdded: '«{name}» featured.',
-            featuredRemoved: '«{name}» is no longer featured.',
+            featuredAdded: '"{name}" featured.',
+            featuredRemoved: '"{name}" is no longer featured.',
             showToOthers: 'Show my achievements to others',
             shownHelp:
                 'Whoever may see your profile sees your achievements, how many and the featured ones next to your name.',
@@ -114,8 +114,8 @@ export default {
             count: '{points} point | {points} points',
             season: '{points} in the {season} season',
             level: 'Level {number} · {name}',
-            toNext: 'Towards level «{name}»',
-            missing: '{points} to go for «{name}».',
+            toNext: 'Towards level "{name}"',
+            missing: '{points} to go for "{name}".',
             seeLeaderboard: 'See the leaderboard',
         },
         leaderboard: {
@@ -143,7 +143,7 @@ export default {
             unavailable:
                 'The leaderboard is not available right now. It is updated every night: try again later.',
             explained:
-                'Points come from each person’s achievements and are updated every night; yours, at once. Secret ones you do not hold are not added here, unless their owner featured them.',
+                'Points come from each person’s achievements and are updated every night, and yours, at once. Secret ones you do not hold are not added here, unless their owner featured them.',
             pagesLabel: 'Leaderboard pages',
             previous: 'Previous',
             next: 'Next',
@@ -160,7 +160,7 @@ export default {
             giveUnavailable: 'Whom you can recognise cannot be shown right now. Try again later.',
             closesOn: 'Until {date}',
             choose: 'Recognise {name}',
-            given: 'You gave “{type}”',
+            given: 'You gave "{type}"',
             receivedTitle: 'What you received',
             receivedEmpty: 'You have not received any recognition yet.',
             givenTitle: 'What you gave',
@@ -169,18 +169,18 @@ export default {
             to: 'To {name}',
             someone: 'Somebody without a public name',
             remove: 'Remove',
-            removeLabel: 'Remove “{type}” from {name}',
-            removeLabelNameless: 'Remove “{type}” of {month}, from somebody without a public name',
+            removeLabel: 'Remove "{type}" from {name}',
+            removeLabelNameless: 'Remove "{type}" of {month}, from somebody without a public name',
             removeTitle: 'Remove the recognition',
             removeMessage:
-                '“{type}” is removed for good: it stops counting and disappears for whoever gave it too.',
+                '"{type}" is removed for good: it stops counting and disappears for whoever gave it too.',
             removeUnderstood: 'I understand it cannot be undone',
             cancel: 'Cancel',
             privacy:
                 'Whoever gets a recognition sees who gave it. Everybody else only sees how many of each type, counted up to the month before, never from which game.',
             section: {
                 ownerEmpty: 'You have not received any recognition yet.',
-                ownerNote: 'You see what you got at once; others, up to the month before.',
+                ownerNote: 'You see what you got at once, and others, up to the month before.',
                 seeAll: 'See yours',
             },
             saveFailed: 'It could not be saved. Try again.',

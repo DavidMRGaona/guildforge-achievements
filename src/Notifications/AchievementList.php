@@ -14,7 +14,7 @@ final class AchievementList
 
     public static function quoted(string $name): string
     {
-        return '«'.$name.'»';
+        return '"'.$name.'"';
     }
 
     /**

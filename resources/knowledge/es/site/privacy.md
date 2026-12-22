@@ -12,9 +12,9 @@ Quien juega contigo consigue sus logros a la vez que tú. Si los logros dijeran 
 
 ## Las reglas
 
-- **Solo totales.** Los logros, los puntos, el nivel y los retos dicen «10 partidas», «3 sistemas» o «40 partidas entre todos». Nunca dicen en qué mesa, sesión, evento o reserva estuviste, ni con quién.
-- **Tus secretos solo se cuentan.** Quien no tiene uno de tus logros secretos solo ve cuántos tienes («Y 2 logros secretos»), y no le suman a tus puntos. Solo se ven los que tú destacas.
-- **Fechas con mes y año.** Tú ves el día en que conseguiste cada logro. Los demás solo ven el mes y el año, como «noviembre de 2026».
+- **Solo totales.** Los logros, los puntos, el nivel y los retos dicen "10 partidas", "3 sistemas" o "40 partidas entre todos". Nunca dicen en qué mesa, sesión, evento o reserva estuviste, ni con quién.
+- **Tus secretos solo se cuentan.** Quien no tiene uno de tus logros secretos solo ve cuántos tienes ("Y 2 logros secretos"), y no le suman a tus puntos. Solo se ven los que tú destacas.
+- **Fechas con mes y año.** Tú ves el día en que conseguiste cada logro. Los demás solo ven el mes y el año, como "noviembre de 2026".
 - **Una vez al día, por la noche.** Tú ves lo tuyo al momento en tu sección, en tus puntos y en tu fila de la clasificación. Los demás ven tus logros nuevos, tu contador, tus puntos, tu nivel y tu puesto en la clasificación al día siguiente, porque se les actualiza cada noche. Los destacados junto a tu nombre cambian por la noche para todo el mundo, también para ti. La rareza también se calcula cada noche. Lo que quita cosas se ve al momento: ocultar tus logros, quitar una estrella o que el equipo te retire un logro.
 - **Anuncios solo una vez al mes.** Nadie recibe un aviso en el momento en que consigues algo. Si tú lo pides, quien puede ver tu perfil recibe un resumen mensual, el día 1, con el nombre de tus logros raros del mes anterior, sin día ni hora.
 - **Retos de al menos 28 días.** En los retos **Solo socios**, el total se actualiza cada noche, y la lista de quién consiguió un reto solo crece una vez al mes, el día 1.

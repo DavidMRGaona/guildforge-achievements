@@ -79,7 +79,7 @@ final class RecognitionNoticesTest extends ModuleTestCase
 
         $notices = $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS);
         $this->assertCount(1, $notices);
-        $this->assertSame('Ana te ha reconocido: «Gran ambiente»', $notices[0]->title);
+        $this->assertSame('Ana te ha reconocido: "Gran ambiente"', $notices[0]->title);
         $this->assertStringNotContainsString('mesa-1', $notices[0]->title.' '.$notices[0]->body);
         $this->assertSame('/logros/reconocimientos', $notices[0]->url);
 
@@ -103,7 +103,7 @@ final class RecognitionNoticesTest extends ModuleTestCase
         foreach ([$this->ana, $this->bob] as $player) {
             $notices = $this->bellOf($player, AchievementNoticeCategories::RECOGNITIONS);
             $this->assertCount(1, $notices);
-            $this->assertSame('¿Quieres reconocer a alguien de «Partida mesa-1»?', $notices[0]->title);
+            $this->assertSame('¿Quieres reconocer a alguien de "Partida mesa-1"?', $notices[0]->title);
         }
 
         $this->assertSame([], $this->bellOf($this->marta, AchievementNoticeCategories::RECOGNITIONS));

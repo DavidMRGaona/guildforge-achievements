@@ -86,7 +86,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $items = $this->announcementsOf($this->bea);
         $this->assertCount(1, $items);
         $this->assertSame('Ana consiguió un logro raro en noviembre', $items[0]->title);
-        $this->assertSame('Ana: «Maestro de campañas»', $items[0]->body);
+        $this->assertSame('Ana: "Maestro de campañas"', $items[0]->body);
         $this->assertSame('/miembros/'.$this->handleOf($this->ana), $items[0]->url);
         $this->assertSame('trophy', $items[0]->icon);
         // Never about oneself
@@ -125,7 +125,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->assertCount(1, $items);
         $this->assertSame(1, $items[0]->count);
         $this->assertSame('Ana y Carla consiguieron logros raros en noviembre', $items[0]->title);
-        $this->assertSame('Ana: «Tres sistemas»; Carla: «Tres sistemas»', $items[0]->body);
+        $this->assertSame('Ana: "Tres sistemas"; Carla: "Tres sistemas"', $items[0]->body);
         $this->assertSame('/logros', $items[0]->url);
         // Neither the hour nor the day of the grants
         $this->assertDoesNotMatchRegularExpression('/\d{1,2}:\d{2}|\b15\b/', $items[0]->title.' '.$items[0]->body);
@@ -147,7 +147,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $items = $this->announcementsOf($this->bea);
         $this->assertCount(1, $items);
         $this->assertSame('Ana, Carla y 3 más consiguieron logros raros en noviembre', $items[0]->title);
-        $this->assertStringStartsWith('Ana: «Raro de Ana»; Carla: «Raro de Carla»; Dani', (string) $items[0]->body);
+        $this->assertStringStartsWith('Ana: "Raro de Ana"; Carla: "Raro de Carla"; Dani', (string) $items[0]->body);
         // Each owner hears of the others, never of themselves
         $this->assertSame('Carla, Dani y 2 más consiguieron logros raros en noviembre', $this->announcementsOf($this->ana)[0]->title);
     }
@@ -174,7 +174,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->earn($this->ana, $below);
         $this->release();
 
-        $this->assertSame('Ana: «Por debajo»', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "Por debajo"', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_an_unknown_rarity_tells_nothing(): void
@@ -237,7 +237,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->earn($this->ana, $this->rare('Fundadora'), GrantSource::Manual);
         $this->release();
 
-        $this->assertSame('Ana: «Fundadora»', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "Fundadora"', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_a_bulk_grant_is_never_announced(): void
@@ -366,7 +366,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->release();
 
         $this->assertSame('Ana: un logro secreto', $this->announcementsOf($this->bea)[0]->body);
-        $this->assertSame('Ana: «La puerta escondida»', $this->announcementsOf($holder)[0]->body);
+        $this->assertSame('Ana: "La puerta escondida"', $this->announcementsOf($holder)[0]->body);
     }
 
     public function test_a_featured_secret_is_named_to_everybody(): void
@@ -378,7 +378,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
 
         $this->release();
 
-        $this->assertSame('Ana: «La puerta escondida»', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "La puerta escondida"', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_several_achievements_of_one_owner_are_named_in_order_of_name(): void
@@ -389,7 +389,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
 
         $this->release();
 
-        $this->assertSame('Ana: «Primero raro», «Segundo raro» y un logro secreto', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "Primero raro", "Segundo raro" y un logro secreto', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_the_reader_may_turn_announcements_off(): void
@@ -486,7 +486,7 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         [$first, $second] = strcmp(strtolower((string) $this->ana->id), strtolower((string) $other->id)) < 0
             ? ['Raro de Ana', 'Raro de la otra Ana']
             : ['Raro de la otra Ana', 'Raro de Ana'];
-        $this->assertSame('Ana: «'.$first.'»; Ana: «'.$second.'»', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "'.$first.'"; Ana: "'.$second.'"', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_what_arrives_late_goes_under_its_own_month(): void
@@ -550,9 +550,9 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $granted = app(AchievementGranterInterface::class)->grant(new NewGrant(strtolower((string) $this->ana->id), (string) $seasonal->id, GrantSource::Manual, false, (string) UserModel::factory()->create()->id, '2026'));
         $this->assertNotNull($granted);
 
-        $this->assertSame('Has conseguido «Mejor máster del año»', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
+        $this->assertSame('Has conseguido "Mejor máster del año"', $this->bellOf($this->ana, AchievementNoticeCategories::EARNED)[0]->title);
         $this->release();
-        $this->assertSame('Ana: «Mejor máster del año»', $this->announcementsOf($this->bea)[0]->body);
+        $this->assertSame('Ana: "Mejor máster del año"', $this->announcementsOf($this->bea)[0]->body);
     }
 
     public function test_unreadable_settings_at_delivery_keep_the_batch_for_a_retry(): void

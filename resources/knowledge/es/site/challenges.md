@@ -8,7 +8,7 @@ order: 44
 keywords: [retos, reto, objetivo, objetivo común, entre todos, colectivo, recompensa, barra de progreso, contribuir, participar, solo socios, conseguido]
 related: [achievements.site.achievements, achievements.site.privacy]
 ---
-Un reto es un objetivo entre todas las personas, como «entre todos, 40 partidas en diciembre». No se compite: todo lo que haces dentro de sus fechas suma al total, y cuando se llega al objetivo, quien contribuyó recibe un logro de recompensa.
+Un reto es un objetivo entre todas las personas, como "entre todos, 40 partidas en diciembre". No se compite: todo lo que haces dentro de sus fechas suma al total, y cuando se llega al objetivo, quien contribuyó recibe un logro de recompensa.
 
 ## Dónde están
 
@@ -16,13 +16,13 @@ Los retos salen al principio de la página **Logros**, en **Retos de la asociaci
 
 [[action:achievements.index|Ver los retos]]
 
-Un reto que aún no se ha contado lo dice («Aún no se ha contado»), en lugar de enseñar un 0.
+Un reto que aún no se ha contado lo dice ("Aún no se ha contado"), en lugar de enseñar un 0.
 
 ## Cómo se suma
 
 Cada reto dice qué cuenta: partidas, eventos, torneos… A veces solo con un papel, como jugar, o con un sistema de juego. Solo suma lo que ocurre entre su primer y su último día, ambos incluidos.
 
-Con la sesión iniciada ves al momento cuántas veces has participado tú («Has participado 3 veces»). Los retos marcados **Solo socios** son para quienes tienen el rol {{association_role}}: solo suma lo que hacen esas personas, y solo ellas ven su parte. Las demás personas ven el reto y su total, pero no una parte suya.
+Con la sesión iniciada ves al momento cuántas veces has participado tú ("Has participado 3 veces"). Los retos marcados **Solo socios** son para quienes tienen el rol {{association_role}}: solo suma lo que hacen esas personas, y solo ellas ven su parte. Las demás personas ven el reto y su total, pero no una parte suya.
 
 ## La recompensa
 
