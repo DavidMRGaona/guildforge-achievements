@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Tests\Feature\Pages;
 
+use App\Domain\Navigation\Enums\MenuLocation;
 use App\Infrastructure\Navigation\Persistence\Eloquent\Models\MenuItemModel;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -172,6 +173,6 @@ final class AchievementCataloguePageTest extends ModuleTestCase
         $link = MenuItemModel::query()->where('route', AchievementsMenuLinkSeeder::ROUTE)->sole();
         $this->assertSame('achievements', $link->module);
         $this->assertSame('Logros', $link->label);
-        $this->assertSame('header', $link->location->value);
+        $this->assertSame(MenuLocation::Header, $link->location);
     }
 }
