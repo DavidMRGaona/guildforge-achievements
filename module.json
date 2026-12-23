@@ -1,7 +1,7 @@
 {
   "name": "achievements",
   "displayName": "Logros",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "repository": "DavidMRGaona/guildforge-achievements",
   "namespace": "Modules\\Achievements",
   "provider": "AchievementsServiceProvider",
