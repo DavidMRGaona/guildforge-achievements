@@ -14,6 +14,7 @@ use App\Domain\PersonalData\ValueObjects\PersonalDataSubject;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 use Modules\Achievements\Domain\Enums\GrantLogAction;
+use Modules\Achievements\Domain\Enums\GrantSource;
 use Modules\Achievements\Domain\Repositories\AchievementGrantRepositoryInterface;
 use Modules\Achievements\Domain\Rules\ShownToOthersRule;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\AchievementGrantLogModel;
@@ -116,17 +117,32 @@ final readonly class GrantsPersonalDataSource implements PersonalDataSourceInter
     }
 
     /**
+     * What a rule granted and was taken away later is told by its month whatever the achievement
+     * counts now: once nobody holds it the team may change what it counts, and only one still held
+     * is sure to count the same.
+     *
      * @return list<array<string, mixed>>
      */
     private function history(string $userId): array
     {
+        $entries = AchievementGrantLogModel::query()->with('achievement')->where('user_id', $userId)->orderBy('created_at')->get();
+        $takenAway = [];
+
+        foreach ($entries as $entry) {
+            if ($entry->action === GrantLogAction::Revoked->value) {
+                $takenAway[$entry->achievement_id.'|'.$entry->season_key] = $entry->created_at;
+            }
+        }
+
         $rows = [];
 
-        foreach (AchievementGrantLogModel::query()->with('achievement')->where('user_id', $userId)->get() as $entry) {
+        foreach ($entries as $entry) {
+            $last = $takenAway[$entry->achievement_id.'|'.$entry->season_key] ?? null;
+            $byMonth = $entry->source === GrantSource::Rule->value && $last !== null && $last >= $entry->created_at;
             $rows[] = [
                 'achievement' => $entry->achievement_name,
                 'action' => $entry->action,
-                ...$this->when($entry->created_at, $entry->achievement),
+                ...$this->when($entry->created_at, $byMonth ? null : $entry->achievement),
                 'season' => $entry->season_key === '' ? null : $entry->season_key,
                 'source' => $entry->source,
                 'reason' => $entry->reason,
@@ -160,8 +176,8 @@ final readonly class GrantsPersonalDataSource implements PersonalDataSourceInter
     }
 
     /**
-     * The instant, or only the month: for an achievement others see by closed months, and for one
-     * that no longer exists, since nothing says any more whether it was one of them.
+     * The instant, or only the month: for an achievement others see by closed months, and without
+     * one (it no longer exists), since nothing says any more whether it was one of them.
      *
      * @return array{at: string|null, month: string, when: string}|array{at: string|null, when: string}
      */

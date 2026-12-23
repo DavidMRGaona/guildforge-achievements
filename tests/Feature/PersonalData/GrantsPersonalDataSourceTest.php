@@ -124,6 +124,34 @@ final class GrantsPersonalDataSourceTest extends PersonalDataSourceTestCase
         $this->assertSame([null, null], array_column($history, 'at'));
     }
 
+    public function test_a_rule_that_changed_never_uncovers_when_it_granted_what_was_taken_away(): void
+    {
+        [$ana, $actor] = [$this->account(), $this->account()];
+        $achievement = $this->achievement(['version' => 1, 'metric' => 'mentor', 'threshold' => 1], ['name' => 'Bienvenida']);
+        $kept = $this->achievement($this->countRule(), ['name' => 'Diez partidas']);
+        $this->travelTo('2026-11-19 03:00:00');
+        $grant = $this->granter()->grant(new NewGrant($ana, $achievement->id, GrantSource::Rule, silent: false));
+        $this->granter()->grant(new NewGrant($ana, $kept->id, GrantSource::Rule, silent: false));
+        $this->travelTo('2026-11-25 10:00:00');
+        $this->granter()->revoke((string) $grant?->id, $actor, 'Se retira');
+        // Nobody holds it now, so the team may make it count something else, and give it back by hand
+        $achievement->update(['rule' => $this->countRule()]);
+        $this->travelTo('2026-11-28 10:00:00');
+        $this->grant($ana, $achievement->id, $actor, null);
+
+        $history = $this->personalDataSource()->exportFor(PersonalDataSubject::forAccount($ana))->data['history'];
+
+        $told = array_map(static fn (array $entry): array => [$entry['achievement'], $entry['action'], $entry['source'], $entry['at'] === null], $history);
+        $this->assertEqualsCanonicalizing([
+            ['Bienvenida', 'granted', 'rule', true],
+            ['Bienvenida', 'revoked', 'manual', false],
+            ['Bienvenida', 'granted', 'manual', false],
+            // Still held: its rule cannot have changed what it measures
+            ['Diez partidas', 'granted', 'rule', false],
+        ], $told);
+        $this->assertStringNotContainsString('2026-11-19', (string) json_encode(array_filter($history, static fn (array $entry): bool => $entry['achievement'] === 'Bienvenida')));
+    }
+
     public function test_erasing_keeps_the_history_without_the_person_and_what_they_did_for_others(): void
     {
         [$ana, $luis, $actor] = [$this->account(), $this->account(), $this->account()];
