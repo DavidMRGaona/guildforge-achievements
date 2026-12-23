@@ -89,6 +89,7 @@ final class ErasureRaceTest extends ModuleTestCase
         yield 'an invitation to recognise somebody' => ['writePrompt', 'achievements_recognition_prompts', 'user_id'];
         yield 'the count of a challenge' => ['writeCount', 'achievements_challenge_contributors', 'user_id'];
         yield 'who is a member for a challenge' => ['writeAudience', 'achievements_challenge_audience', 'user_id'];
+        yield 'the list of who completed a challenge' => ['writeListed', 'achievements_challenge_listed', 'user_id'];
         yield 'closing a challenge' => ['writeClose', 'achievements_challenges', 'closed_by'];
     }
 
@@ -118,6 +119,36 @@ final class ErasureRaceTest extends ModuleTestCase
         $this->assertFalse($ran);
     }
 
+    /**
+     * Deleting a challenge takes its row and then, by its foreign keys, everybody's rows of it. Whoever
+     * writes those rows takes the challenge before them too, whether the account made it or not.
+     */
+    public function test_the_rows_of_a_challenge_are_never_taken_before_the_challenge(): void
+    {
+        $luis = $this->account();
+        $challenge = $this->challenge([], ['audience' => 'members']);
+        $this->repository()->rememberAudience($challenge->id, [$this->ana => true, $luis => true], replace: true, at: $this->at());
+        $this->repository()->replaceListed($challenge->id, [$this->ana, $luis], $this->at());
+        // Somebody is deleting it
+        $deleting = DB::connection(self::SECOND);
+        $deleting->beginTransaction();
+        $deleting->table('achievements_challenges')->where('id', $challenge->id)->lockForUpdate()->first();
+        DB::statement("SET lock_timeout = '300ms'");
+
+        foreach ([
+            fn (): int => $this->repository()->forgetUser($this->ana),
+            fn () => $this->repository()->rememberAudience($challenge->id, [$luis => true], replace: true, at: $this->at()),
+            fn () => $this->repository()->replaceListed($challenge->id, [$luis], $this->at()),
+        ] as $write) {
+            $this->assertWaitsOn('achievements_challenges', 'for update', $write);
+        }
+
+        $deleting->rollBack();
+        DB::statement('SET lock_timeout = 0');
+        $this->repository()->forgetUser($this->ana);
+        $this->assertSame([$luis], $this->repository()->listed($challenge->id));
+    }
+
     private function writeChoices(): void
     {
         $this->app->make(AchievementPreferencesRepositoryInterface::class)->saveShowcase($this->ana, true, []);
@@ -136,6 +167,11 @@ final class ErasureRaceTest extends ModuleTestCase
     private function writeAudience(): void
     {
         $this->repository()->rememberAudience($this->challenge->id, [$this->ana => true], replace: true, at: $this->at());
+    }
+
+    private function writeListed(): void
+    {
+        $this->repository()->replaceListed($this->challenge->id, [$this->ana], $this->at());
     }
 
     private function writeClose(): void
@@ -169,14 +205,25 @@ final class ErasureRaceTest extends ModuleTestCase
      */
     private function assertWaitsOnTheAccount(Closure $attempt): void
     {
+        $this->assertWaitsOn('users', 'for share', fn (): mixed => $this->onSecond($attempt));
+    }
+
+    /**
+     * @param  Closure(): mixed  $attempt
+     */
+    private function assertWaitsOn(string $table, string $lock, Closure $attempt): void
+    {
         try {
-            $this->onSecond($attempt);
-            $this->fail('It did not wait for the erasure');
+            $attempt();
         } catch (QueryException $exception) {
             $this->assertSame('55P03', $exception->getCode(), 'Expected a lock timeout');
-            $this->assertStringContainsString('from "users"', $exception->getSql());
-            $this->assertStringContainsString('for share', $exception->getSql());
+            $this->assertStringContainsString('from "'.$table.'"', $exception->getSql());
+            $this->assertStringContainsString($lock, $exception->getSql());
+
+            return;
         }
+
+        $this->fail('It did not wait');
     }
 
     /**

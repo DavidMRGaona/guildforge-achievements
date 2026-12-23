@@ -24,6 +24,11 @@ use Modules\Achievements\Infrastructure\Support\LiveAccounts;
  * (a `date` cast stores midnight with its time in SQLite). Contributions are written with the query
  * builder, their instants formatted in the storage zone (PHP's default zone) by hand, since
  * bindings skip the models' conversion.
+ *
+ * Every write that names people takes the accounts first (LiveAccounts), then the challenge's row,
+ * and only then the rows of people in it, several challenges in order of id. Deleting a challenge
+ * takes its row and those of people by their foreign keys, so whoever took them the other way
+ * round could wait for it for ever.
  */
 final readonly class EloquentChallengeRepository implements ChallengeRepositoryInterface
 {
@@ -145,16 +150,18 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
 
     public function publishShown(DateTimeImmutable $at): int
     {
-        // Straight on the table: the shown columns are no change of what is counted (no new version)
-        return ChallengeModel::query()
-            ->whereNotNull('progress_at')
-            ->toBase()
-            ->update([
+        return $this->db->transaction(function () use ($at): int {
+            // In order of id, as an erasure takes several
+            $ids = ChallengeModel::query()->whereNotNull('progress_at')->orderBy('id')->lockForUpdate()->pluck('id')->all();
+
+            // Straight on the table: the shown columns are no change of what is counted (no new version)
+            return ChallengeModel::query()->whereKey($ids)->toBase()->update([
                 'shown_progress' => $this->db->raw('progress'),
                 'shown_contributors' => $this->db->raw('contributors'),
                 'shown_completed_at' => $this->db->raw('completed_at'),
                 'shown_at' => $this->stored($at),
             ]);
+        });
     }
 
     public function close(string $id, ?string $actorId, DateTimeImmutable $at): bool
@@ -302,6 +309,11 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
 
         $this->db->transaction(function () use ($challengeId, $audience, $replace, $at): void {
             $present = LiveAccounts::among(array_map(strval(...), array_keys($audience)));
+
+            if (! $this->takeChallenge($challengeId)) {
+                return;
+            }
+
             $table = $this->db->table(self::AUDIENCE_TABLE);
 
             if ($replace) {
@@ -340,18 +352,26 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         $userId = strtolower($userId);
 
         return $this->db->transaction(function () use ($userId): int {
-            $this->db->table(self::AUDIENCE_TABLE)->where('user_id', $userId)->delete();
-            $this->db->table(self::LISTED_TABLE)->where('user_id', $userId)->delete();
-            // In order of id, and without moving their date of change: nothing about them changed
-            $managed = ChallengeModel::query()
-                ->where(static fn (Builder $either): Builder => $either->where('closed_by', $userId)->orWhere('created_by', $userId))
+            // Every challenge that names the account, before any row of it
+            ChallengeModel::query()
+                ->where(function (Builder $named) use ($userId): void {
+                    $named->where('closed_by', $userId)->orWhere('created_by', $userId);
+
+                    foreach ([self::CONTRIBUTORS_TABLE, self::AUDIENCE_TABLE, self::LISTED_TABLE] as $table) {
+                        $named->orWhereIn('id', $this->db->table($table)->where('user_id', $userId)->select('challenge_id'));
+                    }
+                })
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->pluck('id')
-                ->all();
+                ->pluck('id');
+
+            // Without moving their date of change: nothing about them changed
             foreach (['closed_by', 'created_by'] as $column) {
-                ChallengeModel::query()->whereKey($managed)->where($column, $userId)->toBase()->update([$column => null]);
+                ChallengeModel::query()->where($column, $userId)->toBase()->update([$column => null]);
             }
+
+            $this->db->table(self::AUDIENCE_TABLE)->where('user_id', $userId)->delete();
+            $this->db->table(self::LISTED_TABLE)->where('user_id', $userId)->delete();
 
             return $this->db->table(self::CONTRIBUTORS_TABLE)->where('user_id', $userId)->delete();
         });
@@ -385,6 +405,11 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
 
         $this->db->transaction(function () use ($challengeId, $userIds, $at): void {
             $present = LiveAccounts::among($userIds);
+
+            if (! $this->takeChallenge($challengeId)) {
+                return;
+            }
+
             $rows = array_map(fn (string $userId): array => [
                 'challenge_id' => $challengeId,
                 'user_id' => $userId,
@@ -421,6 +446,14 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
             shownCompletedAt: self::instant($model->shown_completed_at),
             shownAt: self::instant($model->shown_at),
         );
+    }
+
+    /**
+     * Holds the challenge's row until the transaction ends. False when it was deleted meanwhile.
+     */
+    private function takeChallenge(string $challengeId): bool
+    {
+        return ChallengeModel::query()->whereKey($challengeId)->lockForUpdate()->first(['id']) instanceof ChallengeModel;
     }
 
     /**
