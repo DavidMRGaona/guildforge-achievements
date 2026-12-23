@@ -225,6 +225,8 @@ final class AchievementsUsageEventsTest extends ModuleTestCase
 
     private function recognitionScene(): UserModel
     {
+        // The day after the game: later on, the days to recognize somebody run out
+        $this->travelTo('2026-12-09 12:00:00');
         $this->registerInMemorySource();
         Bus::fake([EvaluateAchievementsJob::class]);
         $this->switchRecognitions();
