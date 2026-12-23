@@ -45,7 +45,8 @@ final class RecognitionReceivedNotification extends Notification implements HasM
                 : __('achievements::notifications.recognitions.received', ['person' => $giverName, 'type' => $typeName]),
             url: route('achievements.recognitions', [], false),
             icon: AchievementNoticeCategories::RECOGNITION_ICON,
-            actorId: strtolower($giverId),
+            // Only when the text names them
+            actorId: $giverName === null ? null : strtolower($giverId),
         ), $subject);
     }
 

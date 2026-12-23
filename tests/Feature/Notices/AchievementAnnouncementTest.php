@@ -7,6 +7,7 @@ namespace Modules\Achievements\Tests\Feature\Notices;
 use App\Application\Authorization\Services\AssociationMembershipServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\SiteNotifications\DTOs\SiteNotificationItemDTO;
+use App\Domain\PersonalData\ValueObjects\PersonReference;
 use App\Infrastructure\Persistence\Eloquent\Models\RoleModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
@@ -28,11 +29,14 @@ use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\AchievementM
 use Modules\Achievements\Jobs\DeliverAchievementAnnouncementsJob;
 use Modules\Achievements\Jobs\ReleaseAchievementAnnouncementsJob;
 use Modules\Achievements\Notifications\AchievementNoticeCategories;
+use Modules\Achievements\Notifications\AchievementsAnnouncedNotification;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsNotices;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
+use Tests\Support\SiteNotifications\AssertsNamedPeople;
 use Tests\Support\Time\UsesUtcStorage;
 
 /**
@@ -42,9 +46,11 @@ use Tests\Support\Time\UsesUtcStorage;
  */
 final class AchievementAnnouncementTest extends ModuleTestCase
 {
+    use AssertsNamedPeople;
     use BuildsAchievements;
     use BuildsNotices;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -600,6 +606,106 @@ final class AchievementAnnouncementTest extends ModuleTestCase
     /**
      * An achievement held by 1 % of active people (the others set before keep their shares).
      */
+    public function test_the_summary_says_whose_accounts_it_names(): void
+    {
+        [$carla, $dani, $eva] = [$this->person('Carla'), $this->person('Dani'), $this->person('Eva', 'hidden')];
+        $entries = [];
+        foreach ([$this->ana, $carla, $dani, $eva] as $owner) {
+            $this->allowAnnouncing($owner);
+            $achievement = $this->rare('Raro de '.$owner->display_name);
+            $this->earn($owner, $achievement);
+            $entries[strtolower((string) $owner->id)] = [strtolower((string) $achievement->id) => AchievementsAnnouncedNotification::RARE];
+        }
+
+        $notice = new AchievementsAnnouncedNotification('2026-11', $entries)->toSiteNotification($this->bea);
+
+        // Everybody in the body, also those the title only counts; never Eva, whom Bea may not see
+        $this->assertSame('Ana, Carla y 1 más consiguieron logros raros en noviembre', $notice?->title);
+        $this->assertNoticeNames(array_map(static fn (UserModel $owner): PersonReference => PersonReference::account((string) $owner->id), [$this->ana, $carla, $dani]), $notice);
+    }
+
+    public function test_erasing_somebody_named_takes_the_summary_from_everybody(): void
+    {
+        $carla = $this->person('Carla');
+        $this->allowAnnouncing($carla);
+        $this->earn($this->ana, $this->rare('Raro de Ana'));
+        $this->earn($carla, $this->rare('Raro de Carla'));
+        $this->release();
+        $this->assertCount(1, $this->announcementsOf($this->bea));
+
+        $this->eraseAccount($carla);
+
+        $this->assertSame([], $this->announcementsOf($this->bea));
+        // Ana only read about Carla
+        $this->assertSame([], $this->announcementsOf($this->ana));
+        $this->assertNoNoticeNames(PersonReference::account((string) $carla->id));
+    }
+
+    public function test_two_summaries_of_one_month_join_and_go_with_either_person(): void
+    {
+        $carla = $this->person('Carla');
+        $this->allowAnnouncing($carla);
+        $this->earn($this->ana, $this->rare('Raro de Ana'));
+        $this->release();
+        // Got in November too, but it arrived late: told in the next summary, under its own month
+        $late = $this->rare('Raro de Carla');
+        $grant = $this->earn($carla, $late);
+        DB::table('achievements_grants')->where('id', $grant->id)->update(['granted_at' => '2026-11-20 18:00:00']);
+        DB::table('achievements_pending_notices')->where('grant_id', $grant->id)->update(['granted_at' => '2026-11-20 18:00:00']);
+        $this->release();
+
+        $row = $this->announcementsOf($this->bea);
+        $this->assertCount(1, $row);
+        $this->assertSame([2, 'Carla consiguió un logro raro en noviembre'], [$row[0]->count, $row[0]->title]);
+
+        // The one the row no longer shows is still found
+        $this->eraseAccount($this->ana);
+
+        $this->assertSame([], $this->announcementsOf($this->bea));
+    }
+
+    public function test_somebody_erased_while_the_summary_waits_is_left_out_and_the_rest_is_told(): void
+    {
+        Bus::fake([DeliverAchievementAnnouncementsJob::class]);
+        $carla = $this->person('Carla');
+        $this->allowAnnouncing($carla);
+        $this->earn($this->ana, $this->rare('Raro de Ana'));
+        $this->earn($carla, $this->rare('Raro de Carla'));
+        $this->release();
+        $this->eraseAccount($carla);
+
+        $this->deliverDispatched();
+
+        $this->assertSame(['Ana consiguió un logro raro en noviembre'], $this->titlesOf($this->bea));
+    }
+
+    public function test_somebody_erased_after_the_batch_was_read_is_left_out_too(): void
+    {
+        $carla = $this->person('Carla');
+        $entries = [];
+        foreach ([$this->ana, $carla] as $owner) {
+            $this->allowAnnouncing($owner);
+            $achievement = $this->rare('Raro de '.$owner->display_name);
+            $this->earn($owner, $achievement);
+            $entries[strtolower((string) $owner->id)] = [strtolower((string) $achievement->id) => AchievementsAnnouncedNotification::RARE];
+        }
+        $notification = new AchievementsAnnouncedNotification('2026-11', $entries);
+        $notification->prepare($this->app->make(AchievementsSettingsInterface::class)->settings(), [(string) $this->bea->id]);
+        $this->eraseAccount($carla);
+
+        $notice = $notification->toSiteNotification($this->bea);
+
+        $this->assertSame(['Ana consiguió un logro raro en noviembre', 'Ana: "Raro de Ana"'], [$notice?->title, $notice?->body]);
+        $this->assertNoticeNames([PersonReference::account((string) $this->ana->id)], $notice);
+    }
+
+    public function test_no_category_of_the_module_is_mailed_so_none_has_a_digest_line(): void
+    {
+        foreach (AchievementNoticeCategories::all() as $category) {
+            $this->assertSame([true, false, false], [$category->site, $category->mail, $category->digestible]);
+        }
+    }
+
     private function rare(string $name, bool $secret = false): AchievementModel
     {
         $achievement = $this->manualAchievement($name, $secret);
