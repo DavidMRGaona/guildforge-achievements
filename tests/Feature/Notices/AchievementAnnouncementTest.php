@@ -603,9 +603,6 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->assertSame([], $this->announcementsOf($this->bea));
     }
 
-    /**
-     * An achievement held by 1 % of active people (the others set before keep their shares).
-     */
     public function test_the_summary_says_whose_accounts_it_names(): void
     {
         [$carla, $dani, $eva] = [$this->person('Carla'), $this->person('Dani'), $this->person('Eva', 'hidden')];
@@ -706,6 +703,9 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         }
     }
 
+    /**
+     * An achievement held by 1 % of active people (the others set before keep their shares).
+     */
     private function rare(string $name, bool $secret = false): AchievementModel
     {
         $achievement = $this->manualAchievement($name, $secret);

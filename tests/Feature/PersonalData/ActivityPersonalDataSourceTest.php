@@ -167,8 +167,12 @@ final class ActivityPersonalDataSourceTest extends PersonalDataSourceTestCase
             'achievements_catalogue' => ['id', 'name', 'description', 'icon', 'colour', 'image_public_id', 'points', 'is_secret', 'is_active', 'rule', 'starter_key', 'created_at', 'updated_at'],
             'achievements_recognition_types' => ['id', 'name', 'icon', 'colour', 'is_active', 'starter_key', 'audience', 'created_at', 'updated_at'],
             'achievements_starter_keys' => ['starter_key', 'created_at'],
-            // Which activity is being refreshed, and when each source was read whole
+            // Which activity is being refreshed. For the core's sources about accounts (core.account,
+            // core.profile-completed) the subject is the account's id, which leads to nobody once it is
+            // anonymized: kept on purpose, since whoever refreshes an activity takes this row before the
+            // accounts and an erasure taking it after would wait in a circle
             'achievements_subject_locks' => ['source_type', 'subject_id'],
+            // When each source was read whole
             'achievements_recalculations' => ['source_type', 'completed_at', 'created_at', 'updated_at'],
             // The nightly photo: how many people are active and the share holding each achievement
             'achievements_snapshots' => ['key', 'taken_at', 'data', 'created_at', 'updated_at'],

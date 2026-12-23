@@ -84,7 +84,7 @@ final class MentorDecisionRepositoryTest extends ModuleTestCase
     public function test_a_newcomer_anonymized_after_being_listed_is_never_written(): void
     {
         $when = new DateTimeImmutable('2026-03-28 18:00:00');
-        // Listed as undecided, then anonymized (and its listener done) before the batch writes
+        // Listed as undecided, then anonymized before the batch writes
         UserModel::query()->whereKey(self::LUIS)->update(['anonymized_at' => now()]);
         UserModel::withTrashed()->findOrFail(self::PEPA)->forceDelete();
 
