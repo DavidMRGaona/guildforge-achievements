@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Modules\Achievements\Tests\Feature\Profiles;
 
 use App\Application\Impersonation\Services\ImpersonationServiceInterface;
-use App\Domain\Events\UserAnonymized;
 use App\Domain\Impersonation\Enums\ImpersonationMode;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\DB;
 use Modules\Achievements\Domain\Repositories\AchievementPreferencesRepositoryInterface;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Time\UsesUtcStorage;
 
@@ -23,6 +23,7 @@ final class ProfileAchievementsChoicesTest extends ModuleTestCase
 {
     use BuildsAchievements;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -121,7 +122,7 @@ final class ProfileAchievementsChoicesTest extends ModuleTestCase
     {
         $this->choose($this->ana, hidden: true);
 
-        event(new UserAnonymized((string) $this->ana->id));
+        $this->eraseAccount($this->ana);
 
         $this->assertTrue(DB::table('achievements_preferences')->doesntExist());
     }

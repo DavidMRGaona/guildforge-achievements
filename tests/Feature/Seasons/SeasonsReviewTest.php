@@ -6,7 +6,6 @@ namespace Modules\Achievements\Tests\Feature\Seasons;
 
 use App\Application\Services\SettingsServiceInterface;
 use App\Domain\Activity\ActivityRole;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeImmutable;
@@ -37,6 +36,7 @@ use Modules\Achievements\Policies\AchievementPolicy;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Modules\Achievements\Tests\Support\ParticipationActivitySource;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
@@ -51,6 +51,7 @@ final class SeasonsReviewTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsActivityFacts;
     use BuildsShowcase;
+    use ErasesAccounts;
 
     protected ?string $moduleName = 'achievements';
 
@@ -212,8 +213,7 @@ final class SeasonsReviewTest extends ModuleTestCase
         $this->evaluator()->evaluate([$ana], silent: true);
         $this->assertSame(['2026', '2027'], $this->seasonsOf($ana));
 
-        UserModel::query()->whereKey($ana)->update(['anonymized_at' => now()]);
-        event(new UserAnonymized($ana));
+        $this->eraseAccount($ana);
 
         $this->assertSame(0, AchievementGrantModel::query()->where('user_id', $ana)->count());
         $this->assertSame(0, DB::table('achievements_grant_log')->where('user_id', $ana)->count());

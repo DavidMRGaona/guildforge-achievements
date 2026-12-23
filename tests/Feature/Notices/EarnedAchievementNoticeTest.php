@@ -6,7 +6,6 @@ namespace Modules\Achievements\Tests\Feature\Notices;
 
 use App\Application\Mail\Services\MailCategoryRegistryInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\SiteNotifications\SiteNotificationChannel;
 use Illuminate\Contracts\Container\Container;
@@ -23,6 +22,7 @@ use Modules\Achievements\Notifications\AchievementNoticeCategories;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsNotices;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -35,6 +35,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsNotices;
     use BuildsShowcase;
+    use ErasesAccounts;
 
     protected ?string $moduleName = 'achievements';
 
@@ -181,8 +182,7 @@ final class EarnedAchievementNoticeTest extends ModuleTestCase
     {
         Bus::fake([DeliverAchievementNoticesJob::class]);
         $this->earn($this->ana, $this->manualAchievement('Antes de irse'));
-        $this->ana->forceFill(['anonymized_at' => now()])->save();
-        event(new UserAnonymized((string) $this->ana->id));
+        $this->eraseAccount($this->ana);
 
         $this->deliver($this->ana);
 

@@ -179,7 +179,7 @@ final class CommunityLedgerQueriesTest extends ModuleTestCase
     public function test_anonymized_directors_and_creators_are_left_out_of_a_first_fact(): void
     {
         $this->ledgerSession('s1', '2026-01-10 18:00:00', director: [self::ANA, self::MARTA], players: [self::LUIS], creators: [self::MARTA]);
-        // Anonymized, before its listener drops its facts from the ledger
+        // Anonymized with its facts still in the ledger
         UserModel::query()->whereKey(self::MARTA)->update(['anonymized_at' => now()]);
 
         $first = $this->repository()->firstFacts([self::LUIS], 'game_session', 'player', 'director', 'creator');

@@ -109,7 +109,7 @@ interface AchievementGrantRepositoryInterface
     public function holderCounts(): array;
 
     /**
-     * Anonymization: deletes every grant of the account and returns how many there were. Its history
+     * Erasure (the caller already holds the account's row): deletes every grant and returns how many there were. Its history
      * entries stay, without the account and without their reasons (written about the person), so
      * what others granted or revoked is still accounted for; entries where the account was the
      * actor stay as they are.

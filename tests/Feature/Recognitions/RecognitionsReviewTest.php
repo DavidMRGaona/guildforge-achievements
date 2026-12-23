@@ -8,7 +8,6 @@ use App\Application\Activity\DTOs\ActivityFactDTO;
 use App\Application\Mail\Services\MailSubjectMuteServiceInterface;
 use App\Application\SiteNotifications\Services\SiteNotificationServiceInterface;
 use App\Domain\Activity\ActivityRole;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -27,12 +26,14 @@ use Modules\Achievements\Filament\Support\RecognitionModerationAccess;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\RecognitionModel;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Notifications\AchievementNoticeCategories;
+use Modules\Achievements\Notifications\RecognitionReceivedNotification;
 use Modules\Achievements\Policies\AchievementPolicy;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsNotices;
 use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Modules\Achievements\Tests\Support\FailingMailSubjects;
 use Modules\Achievements\Tests\Support\RecordingSubjectLocks;
 use Tests\Support\Activity\InMemoryActivitySource;
@@ -51,6 +52,7 @@ final class RecognitionsReviewTest extends ModuleTestCase
     use BuildsNotices;
     use BuildsRecognitions;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -194,7 +196,7 @@ final class RecognitionsReviewTest extends ModuleTestCase
         $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
         $this->give($this->ana, 'mesa-1', $this->bob);
 
-        event(new UserAnonymized((string) $this->ana->id));
+        $this->eraseAccount($this->ana);
 
         $this->assertSame([], $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS));
     }
@@ -247,6 +249,11 @@ final class RecognitionsReviewTest extends ModuleTestCase
         $left = $this->bellOf($this->bob, AchievementNoticeCategories::RECOGNITIONS);
         $this->assertCount(1, $left);
         $this->assertSame('Marta te ha reconocido: "Gran ambiente"', $left[0]->title);
+    }
+
+    public function test_a_notice_that_names_nobody_has_no_actor(): void
+    {
+        $this->assertNull(RecognitionReceivedNotification::for('0195f3a2-7c1e-4d4b-9a8e-2f6c1b3d4e5f', (string) $this->ana->id, null, 'Gran ambiente')->notice->actorId);
     }
 
     public function test_the_giver_is_the_notices_actor_so_their_name_goes_with_them(): void

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories;
 
 use App\Application\Services\TimezoneServiceInterface;
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Modules\Achievements\Domain\Repositories\MentorDecisionRepositoryInterface;
 use Modules\Achievements\Domain\ValueObjects\MentorDecision;
+use Modules\Achievements\Infrastructure\Support\LiveAccounts;
 use stdClass;
 
 /**
@@ -64,9 +64,9 @@ final readonly class EloquentMentorDecisionRepository implements MentorDecisionR
 
         return $this->db->transaction(function () use ($decisions): int {
             // The accounts are read with a shared lock: an anonymization that starts meanwhile waits
-            // for this write, and its listener then erases or empties what was written; one done
+            // for this write, and then erases or empties what was written; one done
             // before is seen here, so its newcomer is left out and its mentor written as nobody
-            $live = $this->liveAccounts(array_merge(
+            $live = LiveAccounts::among(array_merge(
                 array_map(static fn (MentorDecision $decision): string => $decision->newcomerId, $decisions),
                 array_filter(array_map(static fn (MentorDecision $decision): ?string => $decision->mentorId, $decisions)),
             ));
@@ -107,7 +107,7 @@ final readonly class EloquentMentorDecisionRepository implements MentorDecisionR
 
         foreach (array_chunk(array_values(array_unique(array_map(strtolower(...), $mentorIds))), 500) as $chunk) {
             $rows = $this->db->table(self::TABLE.' as decision')
-                // Anonymized or deleted for good: never counted, even before the listener erases them;
+                // Anonymized or deleted for good: never counted, even before they are erased;
                 // bots are not people
                 ->join('users', 'users.id', '=', 'decision.newcomer_id')
                 ->whereNull('users.anonymized_at')
@@ -136,29 +136,16 @@ final readonly class EloquentMentorDecisionRepository implements MentorDecisionR
         $userId = strtolower($userId);
 
         $this->db->transaction(function () use ($userId): void {
+            // Its own decision and those of whoever it welcomed, in order: two erasures at once, each the
+            // other's mentor, never wait for each other
+            $this->db->table(self::TABLE)
+                ->where(static fn (Builder $either): Builder => $either->where('newcomer_id', $userId)->orWhere('mentor_id', $userId))
+                ->orderBy('newcomer_id')
+                ->lockForUpdate()
+                ->pluck('newcomer_id');
+
             $this->db->table(self::TABLE)->where('newcomer_id', $userId)->delete();
             $this->db->table(self::TABLE)->where('mentor_id', $userId)->update(['mentor_id' => null]);
         });
-    }
-
-    /**
-     * The accounts that exist and are not anonymized, read with a shared lock.
-     *
-     * @param  list<string>  $userIds
-     * @return array<string, true>
-     */
-    private function liveAccounts(array $userIds): array
-    {
-        $live = [];
-
-        foreach (array_chunk(array_values(array_unique(array_map(strtolower(...), $userIds))), 500) as $chunk) {
-            foreach (UserModel::withTrashed()->whereIn('id', $chunk)->sharedLock()->get(['id', 'anonymized_at']) as $user) {
-                if ($user->anonymized_at === null) {
-                    $live[strtolower((string) $user->id)] = true;
-                }
-            }
-        }
-
-        return $live;
     }
 }

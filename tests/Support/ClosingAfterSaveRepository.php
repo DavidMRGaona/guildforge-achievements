@@ -56,9 +56,9 @@ final readonly class ClosingAfterSaveRepository implements ChallengeRepositoryIn
         return $this->inner->publishShown($at);
     }
 
-    public function whileOpen(string $id, Closure $work): bool
+    public function whileOpen(string $id, array $accountIds, Closure $work): bool
     {
-        return $this->inner->whileOpen($id, $work);
+        return $this->inner->whileOpen($id, $accountIds, $work);
     }
 
     public function deleteUnlessCompleted(string $id): bool

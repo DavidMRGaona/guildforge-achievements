@@ -365,8 +365,8 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
     /**
      * The facts were read before this transaction, and an account may have been anonymized since:
      * its facts are dropped. The accounts are read with a shared lock, so an anonymization that
-     * starts meanwhile waits for this write to commit, and its UserAnonymized listener then
-     * deletes what was written. Facts of an account that does not exist are kept, like the core's
+     * starts meanwhile waits for this write to commit, and then deletes
+     * what was written; in order of id, so two writes never wait for each other. Facts of an account that does not exist are kept, like the core's
      * reader keeps them.
      *
      * @param  list<RecordedFact>  $facts
@@ -375,6 +375,7 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
     private function withoutAnonymizedAccounts(array $facts, bool $lock): array
     {
         $userIds = array_values(array_unique(array_map(static fn (RecordedFact $fact): string => strtolower($fact->userId), $facts)));
+        sort($userIds, SORT_STRING);
 
         if ($userIds === []) {
             return [];
@@ -383,7 +384,7 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
         $anonymized = [];
 
         foreach (array_chunk($userIds, 500) as $chunk) {
-            $query = UserModel::withTrashed()->whereIn('id', $chunk);
+            $query = UserModel::withTrashed()->whereIn('id', $chunk)->orderBy('id');
 
             // Locking reads every account of the subject, so none can turn anonymized meanwhile
             $lock ? $query->sharedLock() : $query->whereNotNull('anonymized_at');

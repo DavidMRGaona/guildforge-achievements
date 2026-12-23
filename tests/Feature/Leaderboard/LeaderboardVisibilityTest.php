@@ -9,7 +9,6 @@ use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Application\Services\EmailVerificationPolicyInterface;
 use App\Application\Services\SettingsServiceInterface;
-use App\Domain\Events\UserAnonymized;
 use App\Http\Middleware\EnsurePublicNameIsChosen;
 use App\Http\Middleware\ThrottleWhereListed;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
@@ -33,6 +32,7 @@ use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\AchievementM
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use RuntimeException;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Profiles\FakeVisibleProfiles;
@@ -48,6 +48,7 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsActivityFacts;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -572,15 +573,14 @@ final class LeaderboardVisibilityTest extends ModuleTestCase
                 ->where('viewer.status', null));
     }
 
-    public function test_an_anonymized_account_leaves_the_leaderboard_through_its_event(): void
+    public function test_an_anonymized_account_leaves_the_leaderboard(): void
     {
         $viewer = $this->person('Vera');
         $ana = $this->scored('Ana', 'public', [$this->ten]);
         $this->scored('Luis', 'public', [$this->thirty]);
         $this->actingAs($viewer)->get('/logros/clasificacion')->assertInertia(fn (Assert $page): Assert => $page->has('entries', 2));
 
-        DB::table('users')->where('id', $ana->id)->update(['anonymized_at' => now()]);
-        event(new UserAnonymized((string) $ana->id));
+        $this->eraseAccount($ana);
         $this->app->forgetScopedInstances();
 
         $this->assertSame(0, DB::table('achievements_grants')->where('user_id', strtolower((string) $ana->id))->count());

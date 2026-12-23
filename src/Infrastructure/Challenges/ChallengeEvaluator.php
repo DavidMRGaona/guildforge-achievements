@@ -229,7 +229,7 @@ final readonly class ChallengeEvaluator implements ChallengeEvaluatorInterface
 
         foreach (array_chunk($progress->contributors(), self::CHUNK) as $chunk) {
             // Under the challenge's row lock, while it is open: once closed, nobody else gets it
-            $open = $this->challenges->whileOpen($challenge->id, function () use ($chunk, $reward, $source, &$granted): void {
+            $open = $this->challenges->whileOpen($challenge->id, $chunk, function () use ($chunk, $reward, $source, &$granted): void {
                 $held = $this->grants->heldAchievementIds($chunk);
                 // A challenge's reward has no season: taken away by hand in that one ('')
                 $revoked = array_fill_keys($this->grants->revokedAmong($reward->id, $chunk), true);

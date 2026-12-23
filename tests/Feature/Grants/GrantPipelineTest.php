@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Modules\Achievements\Tests\Feature\Grants;
 
 use App\Domain\Activity\Events\ActivityRecorded;
-use App\Domain\Events\UserAnonymized;
 use App\Domain\Modules\Events\ModuleEnabled;
 use Illuminate\Bus\UniqueLock;
 use Illuminate\Console\Scheduling\Schedule;
@@ -22,11 +21,11 @@ use Modules\Achievements\Application\Exceptions\AchievementSettingsUnreadableExc
 use Modules\Achievements\Domain\Events\AchievementFactsChanged;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Listeners\EvaluateAchievementsForChangedFacts;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountGrants;
 use Modules\Achievements\Tests\Support\AccountActivitySource;
 use Modules\Achievements\Tests\Support\BrokenTournamentSource;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -34,6 +33,7 @@ final class GrantPipelineTest extends ModuleTestCase
 {
     use BuildsAchievements;
     use BuildsActivityFacts;
+    use ErasesAccounts;
 
     protected ?string $moduleName = 'achievements';
 
@@ -59,8 +59,6 @@ final class GrantPipelineTest extends ModuleTestCase
     {
         $this->assertContains(ShouldQueue::class, class_implements(EvaluateAchievementsForChangedFacts::class));
         $this->assertTrue($this->app->make(EvaluateAchievementsForChangedFacts::class)->afterCommit);
-        $this->assertContains(ShouldQueue::class, class_implements(ForgetAnonymizedAccountGrants::class));
-        $this->assertTrue($this->app->make(ForgetAnonymizedAccountGrants::class)->afterCommit);
     }
 
     public function test_a_recorded_subject_ends_in_a_grant_with_a_notice(): void
@@ -253,7 +251,7 @@ final class GrantPipelineTest extends ModuleTestCase
         $this->achievement($this->countRule());
         $this->assertSame(2, DB::table('achievements_grants')->count());
 
-        event(new UserAnonymized($ana));
+        $this->eraseAccount($ana);
 
         $this->assertSame(0, DB::table('achievements_grants')->where('user_id', $ana)->count());
         $this->assertSame(1, DB::table('achievements_grants')->where('user_id', $luis)->count());

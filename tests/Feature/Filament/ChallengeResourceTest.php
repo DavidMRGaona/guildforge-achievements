@@ -155,6 +155,18 @@ final class ChallengeResourceTest extends ModuleTestCase
         $this->assertSame(0, ChallengeModel::query()->count());
     }
 
+    public function test_a_page_left_open_never_names_an_account_already_anonymized(): void
+    {
+        $manager = $this->userWith(AchievementPolicy::MANAGE);
+        $this->actingAs($manager);
+        $page = Livewire::test(CreateChallenge::class)->fillForm($this->formData());
+        DB::table('users')->where('id', $manager->id)->update(['anonymized_at' => now()]);
+
+        $page->call('create')->assertHasNoFormErrors();
+
+        $this->assertNull(ChallengeModel::query()->sole()->created_by);
+    }
+
     public function test_the_last_day_cannot_come_before_the_first(): void
     {
         $this->actingAs($this->userWith(AchievementPolicy::MANAGE));

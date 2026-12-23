@@ -41,4 +41,8 @@ Quien tiene permiso para moderar los reconocimientos ve, en tu ficha, los que di
 
 Lo que haces sigue contando para la rareza y para los retos aunque ocultes tus logros: ahí solo salen totales.
 
-Si anonimizas tu cuenta, tus logros, tus elecciones y tu actividad registrada se borran.
+## Tu copia y tu baja
+
+Si pides una copia de tus datos, incluye lo que guardan los logros: tu actividad, tus logros con su historial y el motivo que escribiera el equipo, tus retos, tus elecciones y tus reconocimientos. Hay cosas que la copia no dice porque son de otras personas: quién te dio un reconocimiento, a quién se lo diste tú o a quién diste la bienvenida en su primera partida. Por eso, del logro **Mentor** y de los reconocimientos que recibes solo pone el mes. Lo mismo pasa en el historial con un logro que se te concedió solo y luego se te retiró: pone el mes, sin el día.
+
+Si tu cuenta se anonimiza, tus logros, tus elecciones, tu actividad registrada y los reconocimientos que diste y recibiste se borran. También desaparecen los avisos que te nombraban en la campana de otras personas.

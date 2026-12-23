@@ -144,7 +144,7 @@ final readonly class EloquentAchievementGrantRepository implements AchievementGr
             // The account first, then the grant, as everywhere else: a grant by a rule, a challenge
             // or in bulk holds the account's row with a shared lock while it reads the history, so
             // it either commits before this revoke (which then removes what it wrote) or waits for
-            // it and finds the revoke. Anonymizing (deleteForUser()) takes the same lock.
+            // it and finds the revoke. An erasure holds the account's row too before deleteForUser().
             $this->db->table('users')->where('id', (string) $userId)->lockForUpdate()->first(['id']);
             $row = $this->table()->where('id', strtolower($grantId))->lockForUpdate()->first();
 
@@ -367,15 +367,12 @@ final readonly class EloquentAchievementGrantRepository implements AchievementGr
         $userId = strtolower($userId);
 
         return $this->db->transaction(function () use ($userId): int {
-            // The account first, as revoke() does, so the two never wait on each other in a circle
-            $this->db->table('users')->where('id', $userId)->lockForUpdate()->first(['id']);
-
             $this->db->table(self::LOG_TABLE)
                 ->where('user_id', $userId)
                 ->update(['user_id' => null, 'reason' => null]);
 
             return $this->table()->where('user_id', $userId)->delete();
-        }, self::TRANSACTION_ATTEMPTS);
+        });
     }
 
     private function now(): string

@@ -12,6 +12,7 @@ use App\Application\Modules\DTOs\ModuleRouteDTO;
 use App\Application\Modules\DTOs\PagePrefixDTO;
 use App\Application\Modules\DTOs\PermissionDTO;
 use App\Application\Modules\DTOs\SlotRegistrationDTO;
+use App\Application\PersonalData\Contracts\PersonalDataSourceInterface;
 use App\Application\Profiles\Contracts\ProfileBadgeSourceInterface;
 use App\Application\Profiles\Contracts\ProfileSectionInterface;
 use App\Application\Profiles\Contracts\ProfileStatInterface;
@@ -19,7 +20,6 @@ use App\Application\Search\Contracts\IndexedSearchSourceInterface;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Application\SiteBlocks\Contracts\SiteBlockInterface;
 use App\Domain\Activity\Events\ActivityRecorded;
-use App\Domain\Events\UserAnonymized;
 use App\Domain\Modules\Events\ModuleEnabled;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Infrastructure\Media\Observers\RefreshMediaUsagesObserver;
@@ -103,6 +103,11 @@ use Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories\Eloque
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories\EloquentPendingAchievementNoticeRepository;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories\EloquentRecalculationMarkRepository;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories\EloquentRecognitionRepository;
+use Modules\Achievements\Infrastructure\PersonalData\ActivityPersonalDataSource;
+use Modules\Achievements\Infrastructure\PersonalData\ChallengesPersonalDataSource;
+use Modules\Achievements\Infrastructure\PersonalData\GrantsPersonalDataSource;
+use Modules\Achievements\Infrastructure\PersonalData\PreferencesPersonalDataSource;
+use Modules\Achievements\Infrastructure\PersonalData\RecognitionsPersonalDataSource;
 use Modules\Achievements\Infrastructure\Points\AchievementPoints;
 use Modules\Achievements\Infrastructure\Points\NightlyPhotoPointsCutoff;
 use Modules\Achievements\Infrastructure\Profiles\AccountAchievementsTab;
@@ -132,12 +137,6 @@ use Modules\Achievements\Jobs\SendRecognitionPromptsJob;
 use Modules\Achievements\Listeners\CountChallengesForChangedFacts;
 use Modules\Achievements\Listeners\EvaluateAchievementsForChangedFacts;
 use Modules\Achievements\Listeners\EvaluateAchievementsOfEnabledModule;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountContributions;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountFacts;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountGrants;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountMentorDecisions;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountPreferences;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountRecognitions;
 use Modules\Achievements\Listeners\ForgetCommunityProgress;
 use Modules\Achievements\Listeners\QueueAchievementNotice;
 use Modules\Achievements\Listeners\RecordActivityFacts;
@@ -242,17 +241,11 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Event::listen(ActivityRecorded::class, RecordActivityFacts::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountFacts::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountGrants::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountMentorDecisions::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountPreferences::class);
         Event::listen(AchievementGranted::class, QueueAchievementNotice::class);
         Event::listen(AchievementFactsChanged::class, EvaluateAchievementsForChangedFacts::class);
         Event::listen(AchievementFactsChanged::class, ForgetCommunityProgress::class);
         Event::listen(ModuleEnabled::class, EvaluateAchievementsOfEnabledModule::class);
         Event::listen(AchievementFactsChanged::class, CountChallengesForChangedFacts::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountContributions::class);
-        Event::listen(UserAnonymized::class, ForgetAnonymizedAccountRecognitions::class);
 
         AchievementModel::observe(EvaluateChangedAchievements::class);
         AchievementModel::observe(ForgetFeaturedWhenMadeSecret::class);
@@ -296,6 +289,23 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
     public function registerMediaSources(): array
     {
         return [AchievementBadgeImageMediaSource::class];
+    }
+
+    /**
+     * Everything kept about a person (#75), handed over and erased by the core's reader inside its own
+     * transaction.
+     *
+     * @return array<class-string<PersonalDataSourceInterface>>
+     */
+    public function registerPersonalDataSources(): array
+    {
+        return [
+            ActivityPersonalDataSource::class,
+            ChallengesPersonalDataSource::class,
+            GrantsPersonalDataSource::class,
+            PreferencesPersonalDataSource::class,
+            RecognitionsPersonalDataSource::class,
+        ];
     }
 
     /**

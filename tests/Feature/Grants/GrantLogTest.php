@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Tests\Feature\Grants;
 
-use App\Domain\Events\UserAnonymized;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Modules\Achievements\Application\Services\AchievementGranterInterface;
@@ -13,9 +12,9 @@ use Modules\Achievements\Domain\Enums\GrantSource;
 use Modules\Achievements\Domain\Events\AchievementFactsChanged;
 use Modules\Achievements\Domain\Events\AchievementRevoked;
 use Modules\Achievements\Domain\ValueObjects\NewGrant;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountGrants;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
 
@@ -24,7 +23,8 @@ use Tests\Support\Modules\ModuleTestCase;
  * the locks, not tested here with two connections: ModuleTestCase enables the module (migrations and
  * its seeder) inside the wrapping transaction of every test, so a test without that transaction
  * (`$connectionsToTransact = []`) would leave the module's tables and starter catalogue committed
- * for the next ones. revoke() and deleteForUser() take the account's row FOR UPDATE before the grant;
+ * for the next ones. revoke() takes the account's row FOR UPDATE before the grant, and an erasure holds
+ * it too before deleteForUser();
  * grant() holds it with a shared lock while it reads the history and writes. Whichever comes second
  * waits for the other's commit: a grant then finds the revoke in the history, a revoke finds the grant.
  */
@@ -32,6 +32,7 @@ final class GrantLogTest extends ModuleTestCase
 {
     use BuildsAchievements;
     use BuildsActivityFacts;
+    use ErasesAccounts;
 
     protected ?string $moduleName = 'achievements';
 
@@ -175,9 +176,8 @@ final class GrantLogTest extends ModuleTestCase
         $luis = $this->account(self::LUIS);
         $this->granter()->grant(new NewGrant($luis, $achievement->id, GrantSource::Manual, silent: true, actorId: $ana, reason: 'Ayudó'));
         $this->granter()->grant(new NewGrant($ana, $achievement->id, GrantSource::Manual, silent: true, actorId: $actor));
-        DB::table('users')->where('id', $ana)->update(['anonymized_at' => now()]);
 
-        $this->app->make(ForgetAnonymizedAccountGrants::class)->handle(new UserAnonymized($ana));
+        $this->eraseAccount($ana);
 
         $this->assertSame(0, DB::table('achievements_grants')->where('user_id', $ana)->count());
         $this->assertSame(0, DB::table('achievements_grant_log')->where('user_id', $ana)->count());

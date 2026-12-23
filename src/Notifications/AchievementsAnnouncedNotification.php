@@ -11,6 +11,7 @@ use App\Application\Profiles\Services\ProfileCardServiceInterface;
 use App\Application\Profiles\Services\PublicProfileServiceInterface;
 use App\Application\SiteNotifications\Contracts\HasSiteNotification;
 use App\Application\SiteNotifications\DTOs\SiteNotificationDTO;
+use App\Domain\PersonalData\ValueObjects\PersonReference;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -34,6 +35,10 @@ use Modules\Achievements\Domain\Repositories\AchievementRepositoryInterface;
  * this reader (the core's profile page rule, through PublicProfileServiceInterface). A reader is
  * never told about themselves. A secret is named only to a reader who holds it, or once its owner
  * featured it (which reveals it to everybody); anybody else gets it counted.
+ *
+ * It says whose accounts it names, so erasing one of them takes the notice from everybody's bell
+ * (core#1152). Whoever was erased since the batch was read is not found for the reader and is left
+ * out, and the rest is told.
  *
  * One instance goes to a whole batch (DeliverAchievementAnnouncementsJob), which calls prepare()
  * first: what is about the owners, and what the readers hold (in one query, only when some secret
@@ -184,6 +189,8 @@ final class AchievementsAnnouncedNotification extends Notification implements Ha
             icon: AchievementNoticeCategories::ICON,
             groupKey: self::GROUP_KEY_PREFIX.$this->month,
             groupedTitle: static fn (): string => $title,
+            // The body names every one of them
+            namedPeople: array_map(static fn (array $person): PersonReference => PersonReference::account($person['ownerId']), $people),
         );
     }
 

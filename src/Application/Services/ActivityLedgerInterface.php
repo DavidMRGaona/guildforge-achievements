@@ -47,9 +47,4 @@ interface ActivityLedgerInterface
      * @return list<SourceRecalculationDTO>
      */
     public function recalculate(?string $sourceType = null, bool $dryRun = false): array;
-
-    /**
-     * Deletes every fact of an anonymized account; returns how many there were.
-     */
-    public function forgetUser(string $userId): int;
 }

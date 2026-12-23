@@ -69,11 +69,6 @@ final class ActivityLedger implements ActivityLedgerInterface
         return array_map(fn (string $type): SourceRecalculationDTO => $this->recalculateSource($type, $dryRun), $types);
     }
 
-    public function forgetUser(string $userId): int
-    {
-        return $this->facts->deleteForUser($userId);
-    }
-
     /**
      * Reads the subject's facts and stores them, both under its lock (a dry run only previews,
      * without the lock, which would write its row). Missing and failed reads change nothing.
