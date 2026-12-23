@@ -7,6 +7,7 @@ namespace Modules\Achievements\Infrastructure\Recognitions;
 use App\Application\Profiles\DTOs\VisibleProfileDTO;
 use App\Application\Profiles\Services\VisibleProfilesInterface;
 use App\Domain\Profiles\Exceptions\VisibleProfilesUnavailableException;
+use App\Domain\Profiles\PublicName;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Seo\CloudinaryImageUrlBuilder;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -117,9 +118,7 @@ final readonly class RecognisablePeople
         foreach (array_chunk($userIds, self::ACCOUNTS_PER_QUERY) as $chunk) {
             // Soft-deleted (deactivated) accounts are left out by the query itself
             foreach (UserModel::query()->whereKey($chunk)->whereNull('anonymized_at')->get(['id', 'display_name']) as $account) {
-                $name = trim((string) $account->display_name);
-
-                if ($name === '') {
+                if (PublicName::isMissing($account->display_name)) {
                     continue;
                 }
 
@@ -127,7 +126,7 @@ final readonly class RecognisablePeople
                 $handle = $visible[$userId]->handle ?? null;
 
                 $named[$userId] = [
-                    'publicName' => $name,
+                    'publicName' => trim((string) $account->display_name),
                     'profileUrl' => $handle === null ? null : route('profiles.show', ['handle' => $handle], absolute: false),
                 ];
             }

@@ -34,6 +34,7 @@ use Modules\Achievements\Tests\Support\CampaignActivitySource;
 use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Modules\Achievements\Tests\Support\FailingFactsReader;
 use Modules\Achievements\Tests\Support\ScriptedActivitySource;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Profiles\FakeVisibleProfiles;
@@ -196,6 +197,20 @@ final class RecognitionsTest extends ModuleTestCase
         // The account's own public name, with no link to a profile there is none of
         $given = $this->recognitions()->given($this->ana)[0];
         $this->assertSame(['Bob', null], [$given->personName, $given->personUrl]);
+    }
+
+    #[TestWith(['   '])]
+    #[TestWith(["\u{A0}"])]
+    #[TestWith(["\t\u{A0}\u{3000} "])]
+    public function test_a_name_of_nothing_but_spaces_of_any_kind_is_no_name(string $blank): void
+    {
+        $this->played('mesa-1', '2026-12-08 18:00:00', $this->ana, $this->bob);
+        $this->give($this->ana, 'mesa-1', $this->handleOf($this->bob));
+        $this->bob->forceFill(['display_name' => $blank])->save();
+
+        // As somebody without a public name, never an empty one
+        $given = $this->recognitions()->given($this->ana)[0];
+        $this->assertSame([null, null], [$given->personName, $given->personUrl]);
     }
 
     public function test_names_whose_profiles_cannot_be_read_warn_what_happens_there(): void

@@ -8,6 +8,7 @@ use App\Application\Authorization\Services\AssociationMembershipServiceInterface
 use App\Application\Profiles\DTOs\ProfileCardDTO;
 use App\Application\Profiles\Services\ProfileCardServiceInterface;
 use App\Application\Services\TimezoneServiceInterface;
+use App\Domain\Profiles\PublicName;
 use DateTimeImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Cache\Repository;
@@ -245,7 +246,7 @@ final class ChallengeBoard implements ChallengeBoardInterface
             $examined++;
             $card = $this->cards->card($userId, $viewer);
 
-            if (! $card instanceof ProfileCardDTO || $card->publicName === null || trim($card->publicName) === '') {
+            if (! $card instanceof ProfileCardDTO || PublicName::isMissing($card->publicName)) {
                 continue;
             }
 
@@ -253,7 +254,7 @@ final class ChallengeBoard implements ChallengeBoardInterface
                 continue;
             }
 
-            $people[] = new ChallengeCompleterDTO(trim($card->publicName), $card->url, $card->avatarUrl);
+            $people[] = new ChallengeCompleterDTO(trim((string) $card->publicName), $card->url, $card->avatarUrl);
         }
 
         usort($people, static fn (ChallengeCompleterDTO $a, ChallengeCompleterDTO $b): int => strnatcasecmp($a->publicName, $b->publicName));
