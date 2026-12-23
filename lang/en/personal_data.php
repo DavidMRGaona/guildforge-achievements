@@ -74,7 +74,7 @@ return [
     'challenges' => [
         'label' => 'Challenges',
         'categories' => [
-            'taking_part' => 'What you have contributed to each challenge, whether you counted as an association member and whether you are on its list',
+            'taking_part' => 'What you contributed to each challenge, whether you counted as an association member and whether you are on its list',
             'taking_part_purpose' => 'Adding up the total of each challenge and giving the reward to whoever has contributed.',
             'managing' => 'The challenges you have created or closed',
             'managing_purpose' => 'Knowing who on the team has created or closed each challenge.',
