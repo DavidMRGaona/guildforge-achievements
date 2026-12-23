@@ -16,6 +16,7 @@ use Modules\Achievements\Domain\Recognitions\RecognitionAudience;
 use Modules\Achievements\Domain\Recognitions\RecognitionRefusal;
 use Modules\Achievements\Domain\Recognitions\RecognitionType;
 use Modules\Achievements\Domain\Repositories\RecognitionRepositoryInterface;
+use Modules\Achievements\Infrastructure\Support\LiveAccounts;
 use stdClass;
 
 final readonly class EloquentRecognitionRepository implements RecognitionRepositoryInterface
@@ -24,7 +25,7 @@ final readonly class EloquentRecognitionRepository implements RecognitionReposit
 
     private const string TYPES_TABLE = 'achievements_recognition_types';
 
-    private const string PROMPTS_TABLE = 'achievements_recognition_prompts';
+    public const string PROMPTS_TABLE = 'achievements_recognition_prompts';
 
     private const string STORAGE_FORMAT = 'Y-m-d H:i:s';
 
@@ -47,7 +48,7 @@ final readonly class EloquentRecognitionRepository implements RecognitionReposit
             return $this->db->transaction(function () use ($id, $typeId, $giverId, $receiverId, $sourceType, $subjectId, $kind, $stamp): Recognition|RecognitionRefusal {
                 // Under a shared lock, so an anonymization waits for this one and then deletes it
                 // The rows themselves (PostgreSQL refuses FOR SHARE on an aggregate)
-                $live = count(UserModel::withTrashed()->whereKey([$giverId, $receiverId])->whereNull('anonymized_at')->sharedLock()->pluck('id')->all());
+                $live = count(UserModel::withTrashed()->whereKey([$giverId, $receiverId])->whereNull('anonymized_at')->orderBy('id')->sharedLock()->pluck('id')->all());
 
                 if ($live !== 2) {
                     return RecognitionRefusal::AccountGone;
@@ -191,13 +192,14 @@ final readonly class EloquentRecognitionRepository implements RecognitionReposit
     }
 
     /**
-     * Deletes what the query finds and returns those ids (read under lock, then deleted by id).
+     * Deletes what the query finds and returns those ids (read under lock and in order of
+     * id, so two erasures at once never wait for each other, then deleted by id).
      *
      * @return list<string>
      */
     private function deleteAndList(Builder $query): array
     {
-        $ids = array_values(array_map(static fn (mixed $id): string => strtolower((string) $id), $query->lockForUpdate()->pluck('id')->all()));
+        $ids = array_values(array_map(static fn (mixed $id): string => strtolower((string) $id), $query->orderBy('id')->lockForUpdate()->pluck('id')->all()));
 
         if ($ids !== []) {
             $this->db->table(self::TABLE)->whereIn('id', $ids)->delete();
@@ -232,12 +234,19 @@ final readonly class EloquentRecognitionRepository implements RecognitionReposit
             return;
         }
 
-        $this->db->table(self::PROMPTS_TABLE)->insertOrIgnore(array_map(fn (array $subject): array => [
-            'user_id' => strtolower($userId),
-            'source_type' => $subject[0],
-            'subject_id' => $subject[1],
-            'prompted_at' => $this->stamp($at),
-        ], $subjects));
+        $this->db->transaction(function () use ($userId, $subjects, $at): void {
+            // Erased while it was being asked: nothing is written about it again
+            if (! LiveAccounts::has($userId)) {
+                return;
+            }
+
+            $this->db->table(self::PROMPTS_TABLE)->insertOrIgnore(array_map(fn (array $subject): array => [
+                'user_id' => strtolower($userId),
+                'source_type' => $subject[0],
+                'subject_id' => $subject[1],
+                'prompted_at' => $this->stamp($at),
+            ], $subjects));
+        });
     }
 
     public function types(): array

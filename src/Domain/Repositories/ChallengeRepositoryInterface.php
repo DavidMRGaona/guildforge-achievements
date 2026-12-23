@@ -61,9 +61,12 @@ interface ChallengeRepositoryInterface
      * Rewards are granted inside it, so closing (which takes the same lock) and granting never
      * cross: after a challenge is closed, nobody else gets its reward.
      *
+     * The accounts the work writes about are taken before the challenge's row, as an erasure does.
+     *
+     * @param  list<string>  $accountIds
      * @param  Closure(): void  $work
      */
-    public function whileOpen(string $id, Closure $work): bool;
+    public function whileOpen(string $id, array $accountIds, Closure $work): bool;
 
     /**
      * Deletes a challenge that never completed, deciding under its row lock; false otherwise.
@@ -142,6 +145,7 @@ interface ChallengeRepositoryInterface
     public function rewarding(string $achievementId): array;
 
     /**
+     * For the erasure of an account, which already holds its row.
      * Deletes every contribution, remembered membership and place on a list of an account
      * (anonymization), forgets it as the one who created or closed a challenge, and returns how many
      * contributions there were.

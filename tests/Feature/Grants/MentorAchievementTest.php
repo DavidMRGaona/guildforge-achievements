@@ -7,7 +7,6 @@ namespace Modules\Achievements\Tests\Feature\Grants;
 use App\Application\Services\TimezoneServiceInterface;
 use App\Domain\Activity\ActivityRole;
 use App\Domain\Activity\Events\ActivityRecorded;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use DateTimeZone;
 use Illuminate\Console\Scheduling\Schedule;
@@ -26,6 +25,7 @@ use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
 use Tests\Support\Time\UsesUtcStorage;
@@ -40,6 +40,7 @@ final class MentorAchievementTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsActivityFacts;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -268,8 +269,7 @@ final class MentorAchievementTest extends ModuleTestCase
         $this->nightly();
         $this->assertSame(1, DB::table('achievements_mentor_decisions')->where('newcomer_id', self::LUIS)->count());
 
-        UserModel::query()->whereKey(self::LUIS)->update(['anonymized_at' => now()]);
-        event(new UserAnonymized(self::LUIS));
+        $this->eraseAccount(self::LUIS);
         $this->played('s2', [self::ANA], [self::MARTA], daysAgo: 16);
         $this->nightly();
 
@@ -285,8 +285,7 @@ final class MentorAchievementTest extends ModuleTestCase
         $this->played('s2', [self::MARTA], [self::LUIS], daysAgo: 20);
         $this->nightly();
 
-        UserModel::query()->whereKey(self::ANA)->update(['anonymized_at' => now()]);
-        event(new UserAnonymized(self::ANA));
+        $this->eraseAccount(self::ANA);
         $this->ledgerSubject(self::SESSIONS, 's1', 'game_session', [$this->recordedFact(self::LUIS, 'player', $this->daysAgo(30))]);
         $this->nightly();
 

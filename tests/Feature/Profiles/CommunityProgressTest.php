@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Tests\Feature\Profiles;
 
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +17,7 @@ use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Modules\Achievements\Tests\Support\FailingCommunityLedger;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
@@ -32,6 +32,7 @@ final class CommunityProgressTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsActivityFacts;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -106,8 +107,7 @@ final class CommunityProgressTest extends ModuleTestCase
         $anaId = strtolower((string) $this->ana->id);
         $this->assertSame(1, $this->metrics()->progress($rule, $anaId));
 
-        UserModel::query()->whereKey($luis->id)->update(['anonymized_at' => now()]);
-        event(new UserAnonymized((string) $luis->id));
+        $this->eraseAccount($luis);
 
         $this->assertSame(0, $this->metrics()->progress($rule, $anaId));
     }

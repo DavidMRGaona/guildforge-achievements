@@ -6,7 +6,6 @@ namespace Modules\Achievements\Tests\Feature\Challenges;
 
 use App\Application\Authorization\Services\AssociationMembersAmongInterface;
 use App\Application\Services\SettingsServiceInterface;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Time\StorageTimezoneResolver;
 use DateTimeImmutable;
 use Illuminate\Bus\UniqueLock;
@@ -30,11 +29,11 @@ use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\ChallengeMod
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories\EloquentChallengeRepository;
 use Modules\Achievements\Jobs\EvaluateAchievementsJob;
 use Modules\Achievements\Jobs\EvaluateChallengesJob;
-use Modules\Achievements\Listeners\ForgetAnonymizedAccountContributions;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsChallenges;
 use Modules\Achievements\Tests\Support\ClosingAfterSaveRepository;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use RuntimeException;
 use Tests\Support\Activity\InMemoryActivitySource;
 use Tests\Support\Modules\ModuleTestCase;
@@ -45,6 +44,7 @@ final class ChallengeEvaluatorTest extends ModuleTestCase
     use BuildsAchievements;
     use BuildsActivityFacts;
     use BuildsChallenges;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -178,7 +178,7 @@ final class ChallengeEvaluatorTest extends ModuleTestCase
 
         $this->assertTrue($repository->close($challenge->id, null, new DateTimeImmutable('2026-12-20 12:00:00')));
         $this->assertFalse($repository->close($challenge->id, null, new DateTimeImmutable('2026-12-20 12:00:01')));
-        $this->assertFalse($repository->whileOpen($challenge->id, static fn (): null => null));
+        $this->assertFalse($repository->whileOpen($challenge->id, [], static fn (): null => null));
 
         $this->assertSame(0, $this->challenges()->evaluate([$challenge->id], silent: false)->granted);
         $this->assertSame(0, DB::table('achievements_grants')->count());
@@ -511,7 +511,7 @@ final class ChallengeEvaluatorTest extends ModuleTestCase
         $this->challenges()->evaluate(null, silent: false);
         $this->app->make(ChallengeRepositoryInterface::class)->replaceListed($challenge->id, [$ana, $luis], new DateTimeImmutable);
 
-        $this->app->make(ForgetAnonymizedAccountContributions::class)->handle(new UserAnonymized($ana));
+        $this->eraseAccount($ana);
 
         $this->assertSame([$luis], DB::table('achievements_challenge_contributors')->pluck('user_id')->all());
         $this->assertSame([$luis], DB::table('achievements_challenge_audience')->pluck('user_id')->all());

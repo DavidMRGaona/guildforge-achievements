@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Achievements\Infrastructure\Persistence\Eloquent\Repositories;
 
-use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Closure;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -18,6 +17,7 @@ use Modules\Achievements\Domain\Challenges\ChallengeRule;
 use Modules\Achievements\Domain\Entities\Challenge;
 use Modules\Achievements\Domain\Repositories\ChallengeRepositoryInterface;
 use Modules\Achievements\Infrastructure\Persistence\Eloquent\Models\ChallengeModel;
+use Modules\Achievements\Infrastructure\Support\LiveAccounts;
 
 /**
  * Days are compared with whereDate(), which reads the day the same way in PostgreSQL and SQLite
@@ -106,6 +106,9 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         }
 
         return $this->db->transaction(function () use ($id, $progress, $countedAt, $loadedVersion): ?Challenge {
+            // An account anonymized since its facts were read adds no row. Before the challenge's row, as
+            // an erasure takes them
+            $present = LiveAccounts::among(array_map(strval(...), array_keys($progress->contributions)));
             $model = ChallengeModel::query()->whereKey(strtolower($id))->lockForUpdate()->first();
 
             if (! $model instanceof ChallengeModel || $model->closed_at !== null) {
@@ -118,8 +121,6 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
                 return null;
             }
 
-            // An account anonymized since its facts were read adds no row (see presentAccounts())
-            $present = $this->presentAccounts(array_map(strval(...), array_keys($progress->contributions)));
             $progress = new ChallengeProgress(
                 $progress->total,
                 array_intersect_key($progress->contributions, $present),
@@ -163,6 +164,7 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         }
 
         return (bool) $this->db->transaction(function () use ($id, $actorId, $at): bool {
+            $actorId = $actorId !== null && LiveAccounts::has($actorId) ? strtolower($actorId) : null;
             // Under the row lock: a count granting its rewards holds it too (whileOpen())
             $model = ChallengeModel::query()->whereKey(strtolower($id))->lockForUpdate()->first();
 
@@ -172,19 +174,22 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
 
             return ChallengeModel::query()->whereKey($model->id)->update([
                 'closed_at' => $this->stored($at),
-                'closed_by' => $actorId === null ? null : strtolower($actorId),
+                'closed_by' => $actorId,
                 'updated_at' => $this->stored($at),
             ]) > 0;
         });
     }
 
-    public function whileOpen(string $id, Closure $work): bool
+    public function whileOpen(string $id, array $accountIds, Closure $work): bool
     {
         if (! AchievementIds::isWellFormed($id)) {
             return false;
         }
 
-        return (bool) $this->db->transaction(static function () use ($id, $work): bool {
+        return (bool) $this->db->transaction(static function () use ($id, $accountIds, $work): bool {
+            // Granting takes them anyway, one by one: all of them before the challenge's row, as an
+            // erasure does
+            LiveAccounts::among($accountIds);
             $model = ChallengeModel::query()->whereKey(strtolower($id))->lockForUpdate()->first();
 
             if (! $model instanceof ChallengeModel || $model->closed_at !== null) {
@@ -296,13 +301,12 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         $challengeId = strtolower($challengeId);
 
         $this->db->transaction(function () use ($challengeId, $audience, $replace, $at): void {
+            $present = LiveAccounts::among(array_map(strval(...), array_keys($audience)));
             $table = $this->db->table(self::AUDIENCE_TABLE);
 
             if ($replace) {
                 $table->clone()->where('challenge_id', $challengeId)->delete();
             }
-
-            $present = $this->presentAccounts(array_map(strval(...), array_keys($audience)));
 
             $rows = [];
 
@@ -338,8 +342,16 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         return $this->db->transaction(function () use ($userId): int {
             $this->db->table(self::AUDIENCE_TABLE)->where('user_id', $userId)->delete();
             $this->db->table(self::LISTED_TABLE)->where('user_id', $userId)->delete();
-            ChallengeModel::query()->where('closed_by', $userId)->update(['closed_by' => null]);
-            ChallengeModel::query()->where('created_by', $userId)->update(['created_by' => null]);
+            // In order of id, and without moving their date of change: nothing about them changed
+            $managed = ChallengeModel::query()
+                ->where(static fn (Builder $either): Builder => $either->where('closed_by', $userId)->orWhere('created_by', $userId))
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id')
+                ->all();
+            foreach (['closed_by', 'created_by'] as $column) {
+                ChallengeModel::query()->whereKey($managed)->where($column, $userId)->toBase()->update([$column => null]);
+            }
 
             return $this->db->table(self::CONTRIBUTORS_TABLE)->where('user_id', $userId)->delete();
         });
@@ -372,7 +384,7 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         $userIds = array_values(array_unique(array_map(strtolower(...), $userIds)));
 
         $this->db->transaction(function () use ($challengeId, $userIds, $at): void {
-            $present = $this->presentAccounts($userIds);
+            $present = LiveAccounts::among($userIds);
             $rows = array_map(fn (string $userId): array => [
                 'challenge_id' => $challengeId,
                 'user_id' => $userId,
@@ -445,27 +457,6 @@ final readonly class EloquentChallengeRepository implements ChallengeRepositoryI
         foreach (array_chunk($rows, self::CHUNK) as $chunk) {
             $table->clone()->upsert($chunk, ['challenge_id', 'user_id'], ['contribution', 'last_contribution_at', 'updated_at']);
         }
-    }
-
-    /**
-     * Which of these accounts are not anonymized, in lower case, read under a shared lock inside the
-     * caller's transaction: an anonymization that starts now waits until the rows are written, and
-     * its listener then deletes them; one already done leaves no row.
-     *
-     * @param  list<string>  $userIds
-     * @return array<string, true>
-     */
-    private function presentAccounts(array $userIds): array
-    {
-        $present = [];
-
-        foreach (array_chunk($userIds, self::CHUNK) as $chunk) {
-            foreach (UserModel::withTrashed()->whereIn('id', $chunk)->whereNull('anonymized_at')->sharedLock()->pluck('id') as $id) {
-                $present[strtolower((string) $id)] = true;
-            }
-        }
-
-        return $present;
     }
 
     private function stored(DateTimeInterface $instant): string

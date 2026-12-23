@@ -365,8 +365,8 @@ final readonly class EloquentAchievementFactRepository implements AchievementFac
     /**
      * The facts were read before this transaction, and an account may have been anonymized since:
      * its facts are dropped. The accounts are read with a shared lock, so an anonymization that
-     * starts meanwhile waits for this write to commit, and its UserAnonymized listener then
-     * deletes what was written. Facts of an account that does not exist are kept, like the core's
+     * starts meanwhile waits for this write to commit, and then deletes
+     * what was written. Facts of an account that does not exist are kept, like the core's
      * reader keeps them.
      *
      * @param  list<RecordedFact>  $facts

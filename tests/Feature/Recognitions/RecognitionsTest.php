@@ -10,7 +10,6 @@ use App\Application\Profiles\DTOs\ResolvedProfileDTO;
 use App\Application\Profiles\DTOs\ResolvedProfileSectionDTO;
 use App\Application\Profiles\Services\VisibleProfilesOrFailInterface;
 use App\Domain\Activity\ActivityRole;
-use App\Domain\Events\UserAnonymized;
 use App\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Infrastructure\Persistence\Eloquent\Models\UserProfileModel;
 use DateTimeImmutable;
@@ -32,6 +31,7 @@ use Modules\Achievements\Tests\Support\BuildsActivityFacts;
 use Modules\Achievements\Tests\Support\BuildsRecognitions;
 use Modules\Achievements\Tests\Support\BuildsShowcase;
 use Modules\Achievements\Tests\Support\CampaignActivitySource;
+use Modules\Achievements\Tests\Support\ErasesAccounts;
 use Modules\Achievements\Tests\Support\FailingFactsReader;
 use Modules\Achievements\Tests\Support\ScriptedActivitySource;
 use Tests\Support\Activity\InMemoryActivitySource;
@@ -49,6 +49,7 @@ final class RecognitionsTest extends ModuleTestCase
     use BuildsActivityFacts;
     use BuildsRecognitions;
     use BuildsShowcase;
+    use ErasesAccounts;
     use UsesUtcStorage;
 
     protected ?string $moduleName = 'achievements';
@@ -709,7 +710,7 @@ final class RecognitionsTest extends ModuleTestCase
         $this->give($this->bob, 'mesa-1', $this->handleOf($marta));
         $this->give($marta, 'mesa-1', $this->handleOf($this->ana));
 
-        event(new UserAnonymized((string) $this->bob->id));
+        $this->eraseAccount($this->bob);
 
         $this->assertSame(1, $this->recognitionCount());
         $this->assertSame([], $this->recognitions()->given($this->ana));

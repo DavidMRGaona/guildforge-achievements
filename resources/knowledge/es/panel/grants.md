@@ -19,7 +19,7 @@ Desde el logro:
 1. Abre **Personas** → **Logros** y entra en el logro.
 2. En **Personas que lo tienen**, pulsa **Conceder**.
 3. Busca la **Cuenta** por su nombre. No salen las que ya lo tienen, ni las que no puedes ver: para conceder desde el logro también hace falta permiso para ver las cuentas.
-4. Escribe un **Motivo** si quieres. Queda en el historial y la persona no lo ve.
+4. Escribe un **Motivo** si quieres. Queda en el historial. La persona no lo ve en la web, pero puede leerlo si pide una copia de sus datos.
 5. Decide si **Avisar a la persona** y pulsa **Conceder**.
 
 Desde la cuenta: abre **Personas** → **Usuarios**, entra en la cuenta y baja hasta **Logros**. Hace falta poder editar esa cuenta. Pulsa **Conceder** y elige el logro. Solo salen los logros activos que la cuenta aún no tiene y que tú puedes conceder.
@@ -39,7 +39,7 @@ Sirve para dar un logro a todas las personas que participaron en algo con un pap
 
    > **Atención:** quien concede en lote ve a quién se lo concede, es decir, quién participó en esa partida, evento o reserva. Quien gestiona el catálogo también lo ve en **Personas que lo tienen** y en el historial. En el editor de roles, da **Conceder y retirar logros** o **Gestionar el catálogo, los retos y los tipos de reconocimiento** solo a quien ya puede ver esas participaciones en su módulo.
 5. Elige el **Aviso**: **En silencio** o **Con aviso a cada persona**. Con aviso, a cada persona le llega un aviso a la campana. Lo concedido en lote no sale nunca en el resumen mensual de logros raros, porque diría quién participó en esa cosa.
-6. Escribe un **Motivo** si quieres (el mismo para todas), marca la casilla y pulsa **Conceder en lote**.
+6. Escribe un **Motivo** si quieres (el mismo para todas, y cada persona puede leerlo si pide una copia de sus datos), marca la casilla y pulsa **Conceder en lote**.
 
 A quien ya lo tiene no le cambia nada. A quien se lo retiraron no se le vuelve a dar en lote: si hace falta, concédeselo a mano.
 
@@ -52,7 +52,7 @@ La concesión en lote viene apagada: la enciende quien tiene permiso para config
 Una concesión es para siempre: los logros no se retiran solos. Retirarlo a mano es la única forma de quitarlo.
 
 1. En **Personas que lo tienen** (o en **Logros** de la cuenta), abre el menú **⋯** de la fila y pulsa **Retirar**.
-2. Escribe el **Motivo**: es obligatorio y queda en el historial.
+2. Escribe el **Motivo**: es obligatorio y queda en el historial. La persona puede leerlo si pide una copia de sus datos.
 3. Marca la casilla y pulsa **Retirar**.
 
 Un logro retirado no vuelve a concederse solo ni en lote, aunque la persona siga cumpliendo la regla. Solo vuelve si alguien se lo concede a mano otra vez.

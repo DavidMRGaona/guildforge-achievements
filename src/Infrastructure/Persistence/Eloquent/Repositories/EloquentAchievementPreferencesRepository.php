@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder;
 use JsonException;
 use Modules\Achievements\Domain\Repositories\AchievementPreferencesRepositoryInterface;
 use Modules\Achievements\Domain\ValueObjects\AchievementPreferences;
+use Modules\Achievements\Infrastructure\Support\LiveAccounts;
 
 final readonly class EloquentAchievementPreferencesRepository implements AchievementPreferencesRepositoryInterface
 {
@@ -56,21 +57,12 @@ final readonly class EloquentAchievementPreferencesRepository implements Achieve
 
     public function save(AchievementPreferences $preferences): void
     {
-        $now = now();
-
-        $this->table()->upsert(
-            [[
-                'user_id' => strtolower($preferences->userId),
-                'hidden' => $preferences->hidden,
-                'featured' => json_encode($preferences->featured, JSON_THROW_ON_ERROR),
-                'announce_rare' => $preferences->announceRare,
-                'in_leaderboard' => $preferences->inLeaderboard,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]],
-            ['user_id'],
-            ['hidden', 'featured', 'announce_rare', 'in_leaderboard', 'updated_at'],
-        );
+        $this->upsertOnly($preferences->userId, [
+            'hidden' => $preferences->hidden,
+            'featured' => json_encode($preferences->featured, JSON_THROW_ON_ERROR),
+            'announce_rare' => $preferences->announceRare,
+            'in_leaderboard' => $preferences->inLeaderboard,
+        ]);
     }
 
     public function saveShowcase(string $userId, bool $hidden, array $featured): void
@@ -101,13 +93,19 @@ final readonly class EloquentAchievementPreferencesRepository implements Achieve
             return;
         }
 
-        $now = now();
+        $this->db->transaction(function () use ($userId, $columns): void {
+            // A page left open must not bring back the choices of an account already erased
+            if (! LiveAccounts::has($userId)) {
+                return;
+            }
 
-        $this->table()->upsert(
-            [['user_id' => strtolower($userId)] + $columns + ['created_at' => $now, 'updated_at' => $now]],
-            ['user_id'],
-            [...array_keys($columns), 'updated_at'],
-        );
+            $now = now();
+            $this->table()->upsert(
+                [['user_id' => strtolower($userId)] + $columns + ['created_at' => $now, 'updated_at' => $now]],
+                ['user_id'],
+                [...array_keys($columns), 'updated_at'],
+            );
+        });
     }
 
     public function forgetFeatured(string $achievementId): int
