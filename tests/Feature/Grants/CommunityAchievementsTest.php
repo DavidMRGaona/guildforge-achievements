@@ -181,8 +181,9 @@ final class CommunityAchievementsTest extends ModuleTestCase
         try {
             $this->evaluator()->evaluate([self::LUIS], silent: true);
             $this->fail('The evaluation should have failed.');
-        } catch (RuntimeException) {
+        } catch (RuntimeException $exception) {
             // Expected: the listener or job is retried
+            $this->assertSame('The ledger cannot be read.', $exception->getMessage());
         }
 
         $this->assertSame(0, DB::table('achievements_grants')->count());
