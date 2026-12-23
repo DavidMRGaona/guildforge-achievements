@@ -249,6 +249,25 @@ final class ChallengeBoardTest extends ModuleTestCase
                 ->where('challenges.0.people.1.name', 'Quien mira'));
     }
 
+    public function test_whoever_has_a_name_of_only_special_spaces_is_not_listed_among_who_completed_it(): void
+    {
+        $challenge = $this->challenge(['target' => 1]);
+        [$ana, $blank] = [$this->person('Ana'), $this->person('Luis')];
+        foreach ([$ana, $blank] as $person) {
+            $this->grantAt($person, $challenge->reward_achievement_id);
+        }
+        $this->counted($challenge, progress: 2, contributors: 2, contributions: [(string) $ana->id => 1, (string) $blank->id => 1], completed: true);
+        $this->app->instance(ProfileCardServiceInterface::class, new FakeProfileCards([
+            strtolower((string) $ana->id) => ['Ana', false, false],
+            strtolower((string) $blank->id) => ["\u{A0}", false, false],
+        ]));
+
+        $this->get(route('achievements.index'))
+            ->assertInertia(fn (Assert $page): Assert => $page
+                ->has('challenges.0.people', 1)
+                ->where('challenges.0.people.0.name', 'Ana'));
+    }
+
     public function test_whoever_is_not_a_member_is_not_told_their_part_in_a_challenge_of_members(): void
     {
         $this->challenge([], ['audience' => 'members']);
