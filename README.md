@@ -4,7 +4,7 @@ Logros, puntos, niveles y retos entre las personas de la asociación.
 
 ## Requisitos
 
-- GuildForge core `^3.120.0` (las fuentes de datos personales y las personas nombradas en los avisos, desde 3.120; los eventos de uso y el filtro de temporada necesitan la analítica de uso, desde 3.105; la clasificación y los reconocimientos piden al core qué perfiles puede ver cada persona con `VisibleProfilesOrFailInterface::amongOrFail()`, que distingue un fallo de «nadie», desde 3.95; los retos para socios necesitan `AssociationMembersAmongInterface`, desde 3.88)
+- GuildForge core `^3.128.0` (los textos de los módulos en la política de privacidad, desde 3.128; las fuentes de datos personales y las personas nombradas en los avisos, desde 3.120; los eventos de uso y el filtro de temporada necesitan la analítica de uso, desde 3.105; la clasificación y los reconocimientos piden al core qué perfiles puede ver cada persona con `VisibleProfilesOrFailInterface::amongOrFail()`, que distingue un fallo de «nadie», desde 3.95; los retos para socios necesitan `AssociationMembersAmongInterface`, desde 3.88)
 - PHP >= 8.5, Laravel >= 13, Filament 5
 
 El core rechaza el módulo si no se cumplen (`module.json` → `requires`).
@@ -51,6 +51,10 @@ El módulo implementa el contrato de datos personales del core (#75, `docs/modul
 - **`achievements_subject_locks` no se borra.** En `core.account` y `core.profile-completed` el id de la actividad es el de la cuenta, que al anonimizar ya no lleva a nadie. Quien relee una actividad toma esa fila antes que las cuentas, así que borrarla con la cuenta tomada crearía una espera en círculo.
 - **Una tabla o una columna nueva** hace fallar `ActivityPersonalDataSourceTest` hasta que se dice qué fuente la cubre o por qué no guarda nada de nadie.
 - **Avisos que nombran a personas** (#81). `AchievementsAnnouncedNotification` declara la cuenta de cada persona nombrada (`namedPeople`), y `RecognitionReceivedNotification`, la de quien reconoce (`actorId`). Ninguna categoría del módulo va por correo, así que no hay líneas de resumen diario.
+
+### Política de privacidad
+
+Lo que la política de privacidad del sitio dice de los logros está en `src/Infrastructure/Legal/AchievementsPolicyPieces.php` (contrato del core `docs/modules/privacy-policy-pieces.md`), solo en castellano y sin `lang/`. **Si cambia qué datos se guardan, cuánto tiempo o quién los ve, hay que repasar ese texto en el mismo cambio.** `tests/Feature/Legal/PrivacyPolicyPiecesTest.php` compara sus frases con lo que hace el código.
 
 ## Registro de actividad
 
