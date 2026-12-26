@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Achievements\Application\Services\AchievementGranterInterface;
 use Modules\Achievements\Domain\Enums\GrantSource;
 use Modules\Achievements\Domain\ValueObjects\NewGrant;
+use Modules\Achievements\Infrastructure\PersonalData\ActivityPersonalDataSource;
 use Modules\Achievements\Infrastructure\PersonalData\GrantsPersonalDataSource;
 use Modules\Achievements\Tests\Support\BuildsAchievements;
 use Tests\Support\Legal\PrivacyPolicyPiecesTestCase;
@@ -37,14 +38,14 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
     }
 
     /**
-     * «Del historial queda solo qué logro se concedió o se retiró y cuándo, sin su nombre ni el motivo», and
-     * what the team did stays
+     * «Del historial queda qué logro se concedió o se retiró, cuándo y quién del equipo lo hizo, pero no que fue
+     * a usted ni el motivo», and what the person did for the team stays
      */
     public function test_only_what_the_policy_says_is_left_in_the_history(): void
     {
         $said = $this->policyPieces()->uses[0]->retention;
-        $this->assertStringContainsString('Del historial queda solo qué logro se concedió o se retiró y cuándo, sin su nombre ni el motivo.', $said);
-        $this->assertStringContainsString('Lo que hizo como parte del equipo se queda, sin su nombre.', $said);
+        $this->assertStringContainsString('Del historial queda qué logro se concedió o se retiró, cuándo y quién del equipo lo hizo, pero no que fue a usted ni el motivo.', $said);
+        $this->assertStringContainsString('Lo que usted hizo como parte del equipo se queda, sin su nombre.', $said);
 
         $person = $this->account();
         $team = $this->account();
@@ -58,10 +59,30 @@ final class PrivacyPolicyPiecesTest extends PrivacyPolicyPiecesTestCase
         $this->assertDatabaseCount('achievements_grants', 0);
         $left = DB::table('achievements_grant_log')->sole();
         $this->assertSame([null, null, 'Gran ayuda', 'granted'], [$left->user_id, $left->reason, $left->achievement_name, $left->action]);
+        $this->assertSame($team, $left->actor_id);
         $this->assertNotNull($left->created_at);
 
         $source->eraseFor(PersonalDataSubject::forAccount($team));
         $this->assertDatabaseCount('achievements_grant_log', 1);
+    }
+
+    /**
+     * «se borran … quién dirigió su primera partida»: the newcomer's row goes, and that of whoever they
+     * welcomed stays with nobody
+     */
+    public function test_who_directed_the_first_game_goes_with_the_account_as_the_policy_says(): void
+    {
+        $this->assertStringContainsString('se borran sus actividades, quién dirigió su primera partida,', $this->policyPieces()->uses[0]->retention);
+        [$person, $mentor, $newcomer] = [$this->account(), $this->account(), $this->account()];
+        DB::table('achievements_mentor_decisions')->insert([
+            ['newcomer_id' => $person, 'mentor_id' => $mentor, 'decided_at' => now()],
+            ['newcomer_id' => $newcomer, 'mentor_id' => $person, 'decided_at' => now()],
+        ]);
+
+        $this->app->make(ActivityPersonalDataSource::class)->eraseFor(PersonalDataSubject::forAccount($person));
+
+        $left = DB::table('achievements_mentor_decisions')->sole();
+        $this->assertSame([$newcomer, null], [$left->newcomer_id, $left->mentor_id]);
     }
 
     /**
