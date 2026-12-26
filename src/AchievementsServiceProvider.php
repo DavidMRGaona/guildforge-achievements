@@ -6,6 +6,7 @@ namespace Modules\Achievements;
 
 use App\Application\Analytics\DTOs\UsageEventDefinitionDTO;
 use App\Application\Analytics\DTOs\UsageFilterDTO;
+use App\Application\Legal\Contracts\PrivacyPolicyPiecesInterface;
 use App\Application\Mail\DTOs\MailCategoryDTO;
 use App\Application\Media\Contracts\MediaUsageSourceInterface;
 use App\Application\Modules\DTOs\ModuleRouteDTO;
@@ -87,6 +88,7 @@ use Modules\Achievements\Infrastructure\Grants\AchievementEvaluator;
 use Modules\Achievements\Infrastructure\Grants\AchievementGranter;
 use Modules\Achievements\Infrastructure\Grants\BulkGranter;
 use Modules\Achievements\Infrastructure\Leaderboard\Leaderboard;
+use Modules\Achievements\Infrastructure\Legal\AchievementsPolicyPieces;
 use Modules\Achievements\Infrastructure\Observers\CountChangedChallenge;
 use Modules\Achievements\Infrastructure\Observers\EvaluateChangedAchievements;
 use Modules\Achievements\Infrastructure\Observers\ForgetFeaturedWhenMadeSecret;
@@ -306,6 +308,16 @@ final class AchievementsServiceProvider extends ModuleServiceProvider
             PreferencesPersonalDataSource::class,
             RecognitionsPersonalDataSource::class,
         ];
+    }
+
+    /**
+     * What the privacy policy says about the module (core >= 3.128, core#1278).
+     *
+     * @return array<class-string<PrivacyPolicyPiecesInterface>>
+     */
+    public function registerPrivacyPolicyPieces(): array
+    {
+        return [AchievementsPolicyPieces::class];
     }
 
     /**
