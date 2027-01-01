@@ -467,6 +467,27 @@ final class AchievementAnnouncementTest extends ModuleTestCase
         $this->assertSame(app(TimezoneServiceInterface::class)->displayTimezone()->getName(), $zone instanceof DateTimeZone ? $zone->getName() : $zone);
     }
 
+    /**
+     * Through the queue, as the scheduler does: handle() alone would not see a job that cannot be
+     * queued (#98).
+     */
+    public function test_the_scheduled_task_queues_the_summary(): void
+    {
+        $this->earn($this->ana, $this->rare('Raro'));
+        $this->travelTo(now()->startOfMonth()->addMonthNoOverflow()->setTime(10, 0));
+        $this->app->forgetScopedInstances();
+
+        $event = collect(app(Schedule::class)->events())->first(
+            static fn (Event $event): bool => $event->description === 'achievements:announcements',
+        );
+        $this->assertInstanceOf(Event::class, $event);
+        $event->run($this->app);
+
+        $items = $this->announcementsOf($this->bea);
+        $this->assertCount(1, $items);
+        $this->assertSame('Ana consiguió un logro raro en noviembre', $items[0]->title);
+    }
+
     public function test_a_challenge_and_a_rare_one_are_told_as_both(): void
     {
         $challenge = $this->manualAchievement('Reto de otoño');

@@ -118,7 +118,7 @@ final class ReleaseAchievementAnnouncementsJob implements ShouldBeUnique, Should
             ksort($byMonth);
 
             foreach ($byMonth as $month => $entries) {
-                $this->queue($month, $entries);
+                $this->queueDeliveries($month, $entries);
             }
 
             if ($kept !== []) {
@@ -219,11 +219,12 @@ final class ReleaseAchievementAnnouncementsJob implements ShouldBeUnique, Should
 
     /**
      * Every account but the anonymized ones, in batches, queued once the transaction commits.
-     * Owners are readers too: each one hears of the others.
+     * Owners are readers too: each one hears of the others. Never named queue(): Laravel calls a
+     * method of that name to put the job itself in the queue (#98).
      *
      * @param  array<string, array<string, string>>  $entries  owner id => achievement id => kind
      */
-    private function queue(string $month, array $entries): void
+    private function queueDeliveries(string $month, array $entries): void
     {
         UserModel::query()
             ->whereNull('anonymized_at')
